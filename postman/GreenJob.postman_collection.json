@@ -1,0 +1,2420 @@
+﻿{
+  "info": {
+    "_postman_id": "8f2c1d4e-7a3b-4c59-9f10-2b6d8e5a1c47",
+    "name": "GreenJob - API Local (CRUD + Tests)",
+    "description": "Collection autonome : les variables (baseUrl, tokens, ids) sont definies DANS la collection, aucun environnement n'est necessaire. Importer ce fichier puis cliquer sur Run.\n\nCollection de tests Postman pour la stack GreenJob lancee en local (sans Docker).\n\nPrerequis : `powershell -ExecutionPolicy Bypass -File .\\start-local.ps1` dans le dossier greenjob, puis importer l'environnement `GreenJob - Local`.\n\nOrdre d'execution : les dossiers doivent etre lances dans l'ordre (01 -> 07) car les identifiants crees dans un dossier servent aux suivants (token, internshipId, applicationId, agreementId, threadId).\n\nComptes de demonstration :\n- student@greenjob.tn / student123\n- employer@greenjob.tn / employer123\n- admin@greenjob.tn / admin123\n- student2@greenjob.tn / student123",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Sante & Infrastructure",
+      "item": [
+        {
+          "name": "Gateway - health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('service api-gateway UP', () => { pm.expect(j.status).to.eql('UP'); pm.expect(j.service).to.eql('api-gateway'); });",
+                  "pm.test('registre renseigne', () => pm.expect(j.registry).to.be.a('string').and.not.empty);",
+                  "pm.test('reponse < 1500 ms', () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Gateway - table de routage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('au moins 8 prefixes routes', () => pm.expect(j.routes).to.be.an('array').with.length.above(7));",
+                  "pm.test('/api/internships -> INTERNSHIP-SERVICE', () => {",
+                  "  const r = j.routes.find(x => x.prefix === '/api/internships');",
+                  "  pm.expect(r).to.exist;",
+                  "  pm.expect(r.service).to.eql('INTERNSHIP-SERVICE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/gateway/routes"
+          }
+        },
+        {
+          "name": "Gateway - services enregistres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('INTERNSHIP-SERVICE present', () => pm.expect(j).to.have.property('INTERNSHIP-SERVICE'));",
+                  "pm.test('7 services attendus', () => pm.expect(Object.keys(j)).to.have.lengthOf.at.least(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/gateway/services"
+          }
+        },
+        {
+          "name": "Registre Eureka - /services",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('AUTH-SERVICE enregistre', () => pm.expect(j).to.have.property('AUTH-SERVICE'));",
+                  "pm.test('instance UP avec healthUrl', () => {",
+                  "  const i = j['AUTH-SERVICE'][0];",
+                  "  pm.expect(i.status).to.eql('UP');",
+                  "  pm.expect(i.healthUrl).to.include('/health');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{registryUrl}}/services"
+          }
+        },
+        {
+          "name": "Frontend - sante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('frontend UP', () => { pm.expect(j.status).to.eql('UP'); pm.expect(j.service).to.eql('frontend'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{frontendUrl}}/frontend/health"
+          }
+        },
+        {
+          "name": "Frontend - proxy /api vers la gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('format pagine {data, meta}', () => {",
+                  "  pm.expect(j.data).to.be.an('array');",
+                  "  pm.expect(j.meta).to.include.keys('page', 'limit', 'total', 'pages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{frontendUrl}}/api/internships?limit=1"
+          }
+        },
+        {
+          "name": "Jobs (squelette) - entreprise demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('id renvoye', () => pm.expect(j.id).to.eql('company1'));",
+                  "pm.test('nom de demo', () => pm.expect(j.name).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/companies/company1"
+          }
+        },
+        {
+          "name": "Route inconnue - 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('code NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/route-inexistante"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Authentification",
+      "item": [
+        {
+          "name": "Login etudiant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('token JWT recu', () => pm.expect(j.token).to.be.a('string').and.match(/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/));",
+                  "pm.test('role STUDENT', () => pm.expect(j.user.role).to.eql('STUDENT'));",
+                  "pm.test('mot de passe non expose', () => pm.expect(j.user).to.not.have.property('password'));",
+                  "pm.collectionVariables.set('studentToken', j.token);",
+                  "pm.collectionVariables.set('studentId', j.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login employeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('role EMPLOYER', () => pm.expect(j.user.role).to.eql('EMPLOYER'));",
+                  "pm.test('companyId renseigne', () => pm.expect(j.user.companyId).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('employerToken', j.token);",
+                  "pm.collectionVariables.set('employerId', j.user.id);",
+                  "if (j.user.companyId) pm.collectionVariables.set('companyId', j.user.companyId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employerEmail}}\",\n  \"password\": \"{{employerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('role ADMIN', () => pm.expect(j.user.role).to.eql('ADMIN'));",
+                  "pm.collectionVariables.set('adminToken', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login etudiant 2 (jeux de donnees)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('role STUDENT', () => pm.expect(j.user.role).to.eql('STUDENT'));",
+                  "pm.collectionVariables.set('student2Token', j.token);",
+                  "pm.collectionVariables.set('student2Id', j.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student2@greenjob.tn\",\n  \"password\": \"student123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login - mot de passe invalide (negatif)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('code INVALID_CREDENTIALS', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student@greenjob.tn\",\n  \"password\": \"mauvais-mot-de-passe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Profil courant (me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('meme utilisateur que le login', () => pm.expect(j.id).to.eql(pm.collectionVariables.get('studentId')));",
+                  "pm.test('email coherent', () => pm.expect(j.email).to.eql(pm.collectionVariables.get('studentEmail')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Inscription etudiant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('token et utilisateur renvoyes', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.user.id).to.be.a('string'); });",
+                  "pm.test('role STUDENT', () => pm.expect(j.user.role).to.eql('STUDENT'));",
+                  "pm.collectionVariables.set('uniqueEmail', j.user.email);",
+                  "pm.collectionVariables.set('registeredUserId', j.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"postman.{{$timestamp}}@greenjob.tn\",\n  \"password\": \"Test1234!\",\n  \"name\": \"Etudiant Postman\",\n  \"role\": \"STUDENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Inscription - email en double (negatif)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('code DUPLICATE_EMAIL', () => pm.expect(pm.response.json().error.code).to.eql('DUPLICATE_EMAIL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{uniqueEmail}}\",\n  \"password\": \"Test1234!\",\n  \"name\": \"Doublon Postman\",\n  \"role\": \"STUDENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Utilisateur par id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('id correspond', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('studentId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/users/{{studentId}}"
+          }
+        },
+        {
+          "name": "Me sans token (negatif)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('code UNAUTHORIZED', () => pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Stages (CRUD)",
+      "item": [
+        {
+          "name": "CREER un stage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('identifiant Mongo', () => pm.expect(j._id).to.match(/^[a-f0-9]{24}$/));",
+                  "pm.test('statut OPEN par defaut', () => pm.expect(j.status).to.eql('OPEN'));",
+                  "pm.test('employeur proprietaire', () => pm.expect(j.employerId).to.eql(pm.collectionVariables.get('employerId')));",
+                  "pm.test('competences enregistrees', () => pm.expect(j.skills).to.include('React'));",
+                  "pm.collectionVariables.set('internshipId', j._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"title\": \"Stage Postman - Developpeur Full Stack\",\n  \"description\": \"Offre creee par la collection Postman pour tester le CRUD.\",\n  \"type\": \"STAGE_PFE\",\n  \"domain\": \"Informatique\",\n  \"metier\": \"Developpeur Full Stack\",\n  \"skills\": [\"React\", \"Node.js\", \"MongoDB\"],\n  \"region\": \"Tunis\",\n  \"durationMonths\": 6,\n  \"startDate\": \"2027-02-01\",\n  \"remunerated\": true,\n  \"salary\": 400,\n  \"places\": 2,\n  \"deadline\": \"2027-06-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships"
+          }
+        },
+        {
+          "name": "LIRE la liste des stages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('data est un tableau', () => pm.expect(j.data).to.be.an('array'));",
+                  "pm.test('pagination coherente', () => pm.expect(j.meta.total).to.be.at.least(1));",
+                  "pm.test('le stage cree apparait', () => pm.expect(j.data.map(x => x._id)).to.include(pm.collectionVariables.get('internshipId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/internships?limit=10&region=Tunis"
+          }
+        },
+        {
+          "name": "RECHERCHER par metier (accents ignores)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('au moins un resultat', () => pm.expect(j.meta.total).to.be.at.least(1));",
+                  "pm.test('metier sans accent trouve le metier accentue', () => {",
+                  "  pm.expect(JSON.stringify(j.data).toLowerCase()).to.include('developpeur');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/internships?metier=developpeur"
+          }
+        },
+        {
+          "name": "LIRE un stage par id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('bon identifiant', () => pm.expect(j._id).to.eql(pm.collectionVariables.get('internshipId')));",
+                  "pm.test('titre attendu', () => pm.expect(j.title).to.include('Postman'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/internships/{{internshipId}}"
+          }
+        },
+        {
+          "name": "METTRE A JOUR un stage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('titre modifie', () => pm.expect(j.title).to.include('(MAJ)'));",
+                  "pm.test('places modifiees', () => pm.expect(j.places).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Stage Postman - Developpeur Full Stack (MAJ)\",\n  \"places\": 3,\n  \"salary\": 450\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships/{{internshipId}}"
+          }
+        },
+        {
+          "name": "CREER un stage jetable (pour le DELETE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('statut OPEN', () => pm.expect(j.status).to.eql('OPEN'));",
+                  "pm.collectionVariables.set('internshipToDeleteId', j._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"title\": \"Stage Postman - A supprimer\",\n  \"type\": \"STAGE_ETE\",\n  \"metier\": \"Test\",\n  \"region\": \"Sfax\",\n  \"places\": 1,\n  \"deadline\": \"2027-06-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships"
+          }
+        },
+        {
+          "name": "FERMER un stage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('statut CLOSED', () => pm.expect(pm.response.json().status).to.eql('CLOSED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/internships/{{internshipToDeleteId}}/close"
+          }
+        },
+        {
+          "name": "SUPPRIMER un stage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));",
+                  "pm.test('corps vide', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/internships/{{internshipToDeleteId}}"
+          }
+        },
+        {
+          "name": "LIRE un stage supprime -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('code NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/internships/{{internshipToDeleteId}}"
+          }
+        },
+        {
+          "name": "CREER sans token (negatif)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('code UNAUTHORIZED', () => pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sans token\",\n  \"type\": \"STAGE_PFE\",\n  \"deadline\": \"2027-06-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships"
+          }
+        },
+        {
+          "name": "CREER en tant qu'etudiant -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));",
+                  "pm.test('code FORBIDDEN', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Interdit\",\n  \"type\": \"STAGE_PFE\",\n  \"deadline\": \"2027-06-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships"
+          }
+        },
+        {
+          "name": "CREER un stage invalide -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('code VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));",
+                  "pm.test('details de validation presents', () => pm.expect(pm.response.json().error.details).to.be.an('array').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"type\": \"TYPE_INEXISTANT\",\n  \"deadline\": \"pas-une-date\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Candidatures & Conventions",
+      "item": [
+        {
+          "name": "POSTULER a un stage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('statut SUBMITTED', () => pm.expect(j.status).to.eql('SUBMITTED'));",
+                  "pm.test('liee au stage', () => pm.expect(j.internshipId).to.eql(pm.collectionVariables.get('internshipId')));",
+                  "pm.test('liee a l etudiant connecte', () => pm.expect(j.studentId).to.eql(pm.collectionVariables.get('studentId')));",
+                  "pm.collectionVariables.set('applicationId', j._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Etudiant Postman\",\n  \"email\": \"student@greenjob.tn\",\n  \"phone\": \"+216 20 123 456\",\n  \"school\": \"INSAT\",\n  \"level\": \"3eme annee\",\n  \"specialty\": \"Genie logiciel\",\n  \"coverLetter\": \"Candidature creee par les tests Postman.\",\n  \"availability\": \"2027-02-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships/{{internshipId}}/applications"
+          }
+        },
+        {
+          "name": "POSTULER deux fois -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('code DUPLICATE_APPLICATION', () => pm.expect(pm.response.json().error.code).to.eql('DUPLICATE_APPLICATION'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Etudiant Postman\",\n  \"email\": \"student@greenjob.tn\",\n  \"coverLetter\": \"Deuxieme candidature identique.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships/{{internshipId}}/applications"
+          }
+        },
+        {
+          "name": "MES candidatures (etudiant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('contient la candidature creee', () => pm.expect(j.data.map(x => x._id)).to.include(pm.collectionVariables.get('applicationId')));",
+                  "pm.test('uniquement mes candidatures', () => pm.expect(j.data.every(x => x.studentId === pm.collectionVariables.get('studentId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/applications/me?limit=10"
+          }
+        },
+        {
+          "name": "CANDIDATURES d'un stage (employeur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('au moins une candidature', () => pm.expect(j.meta.total).to.be.at.least(1));",
+                  "pm.test('candidature visible par le proprietaire', () => pm.expect(j.data.map(x => x._id)).to.include(pm.collectionVariables.get('applicationId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/internships/{{internshipId}}/applications"
+          }
+        },
+        {
+          "name": "TOUTES les candidatures (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('liste paginee', () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.data).to.be.an('array');",
+                  "  pm.expect(j.meta.total).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/applications?limit=5"
+          }
+        },
+        {
+          "name": "POSTULER avec l'etudiant 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('autre etudiant', () => pm.expect(j.studentId).to.eql(pm.collectionVariables.get('student2Id')));",
+                  "pm.collectionVariables.set('application2Id', j._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Second Etudiant\",\n  \"email\": \"student2@greenjob.tn\",\n  \"coverLetter\": \"Candidature destinee au test de retrait.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/internships/{{internshipId}}/applications"
+          }
+        },
+        {
+          "name": "RETIRER sa candidature (etudiant 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('statut WITHDRAWN', () => pm.expect(pm.response.json().status).to.eql('WITHDRAWN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/applications/{{application2Id}}/withdraw"
+          }
+        },
+        {
+          "name": "PRESELECTIONNER (SHORTLISTED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('statut SHORTLISTED', () => pm.expect(pm.response.json().status).to.eql('SHORTLISTED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHORTLISTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/status"
+          }
+        },
+        {
+          "name": "PLANIFIER un entretien Google Meet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('lien Meet enregistre', () => pm.expect(j.meetLink).to.include('meet.google.com'));",
+                  "pm.test('date Meet enregistree', () => pm.expect(j.meetDate).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetLink\": \"https://meet.google.com/postman-test-entretien\",\n  \"meetDate\": \"2027-03-01T10:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/meet"
+          }
+        },
+        {
+          "name": "LIEN Meet invalide -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('code VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetLink\": \"pas-un-lien\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/meet"
+          }
+        },
+        {
+          "name": "ACCEPTER la candidature",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('statut ACCEPTED', () => pm.expect(pm.response.json().status).to.eql('ACCEPTED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACCEPTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/status"
+          }
+        },
+        {
+          "name": "CONVENTION liee a la candidature",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('convention creee automatiquement en DRAFT', () => pm.expect(j.status).to.eql('DRAFT'));",
+                  "pm.test('liee a la candidature', () => pm.expect(j.applicationId).to.eql(pm.collectionVariables.get('applicationId')));",
+                  "pm.collectionVariables.set('agreementId', j._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/agreements/by-application/{{applicationId}}"
+          }
+        },
+        {
+          "name": "ENVOYER la convention",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('statut SENT', () => pm.expect(j.status).to.eql('SENT'));",
+                  "pm.test('date d envoi renseignee', () => pm.expect(j.sentAt).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/send"
+          }
+        },
+        {
+          "name": "SIGNER la convention (etudiant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('statut SIGNED_BY_STUDENT', () => pm.expect(j.status).to.eql('SIGNED_BY_STUDENT'));",
+                  "pm.test('signature etudiant datee', () => pm.expect(j.signedByStudentAt).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/sign"
+          }
+        },
+        {
+          "name": "SIGNER la convention (employeur) -> ACTIVE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('statut ACTIVE', () => pm.expect(j.status).to.eql('ACTIVE'));",
+                  "pm.test('les deux signatures presentes', () => {",
+                  "  pm.expect(j.signedByStudentAt).to.be.a('string');",
+                  "  pm.expect(j.signedByCompanyAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/sign"
+          }
+        },
+        {
+          "name": "MES conventions (etudiant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('convention listee', () => pm.expect(j.data.map(x => x._id)).to.include(pm.collectionVariables.get('agreementId')));",
+                  "pm.test('etudiant ne voit que ses conventions', () => pm.expect(j.data.every(x => x.studentId === pm.collectionVariables.get('studentId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/agreements"
+          }
+        },
+        {
+          "name": "ANNULER la convention",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('statut CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/cancel"
+          }
+        },
+        {
+          "name": "TRANSITION interdite -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('code INVALID_TRANSITION', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_TRANSITION'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHORTLISTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/applications/{{applicationId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Messagerie",
+      "item": [
+        {
+          "name": "CREER une conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('conversation creee', () => pm.expect(j.thread._id).to.match(/^[a-f0-9]{24}$/));",
+                  "pm.test('premier message cree', () => pm.expect(j.message.content).to.include('Bonjour'));",
+                  "pm.test('2 participants', () => pm.expect(j.thread.participants).to.have.lengthOf(2));",
+                  "pm.collectionVariables.set('threadId', j.thread._id);",
+                  "pm.collectionVariables.set('messageId', j.message._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"{{employerId}}\",\n  \"recipientRole\": \"EMPLOYER\",\n  \"recipientName\": \"Employeur Demo\",\n  \"internshipId\": \"{{internshipId}}\",\n  \"internshipTitle\": \"Stage Postman\",\n  \"subject\": \"Question sur le stage\",\n  \"content\": \"Bonjour, je souhaite postuler a votre stage.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/messages/threads"
+          }
+        },
+        {
+          "name": "LIRE mes conversations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('conversation listee', () => pm.expect(j.data.map(x => x._id)).to.include(pm.collectionVariables.get('threadId')));",
+                  "pm.test('apercu du dernier message', () => pm.expect(j.data[0].lastMessagePreview).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/messages/threads"
+          }
+        },
+        {
+          "name": "LIRE la conversation (employeur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('bonne conversation', () => pm.expect(j.thread._id).to.eql(pm.collectionVariables.get('threadId')));",
+                  "pm.test('messages charges', () => pm.expect(j.meta.total).to.be.at.least(1));",
+                  "pm.test('non-lus remis a zero', () => {",
+                  "  const u = j.thread.unread || {};",
+                  "  pm.expect(Number(u[pm.collectionVariables.get('employerId')] || 0)).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/messages/threads/{{threadId}}"
+          }
+        },
+        {
+          "name": "ENVOYER un message (reponse employeur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('expediteur = employeur', () => pm.expect(j.senderId).to.eql(pm.collectionVariables.get('employerId')));",
+                  "pm.test('role EMPLOYER', () => pm.expect(j.senderRole).to.eql('EMPLOYER'));",
+                  "pm.collectionVariables.set('replyMessageId', j._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Bonjour, merci pour votre interet. Envoyez-nous votre CV.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/messages/threads/{{threadId}}/messages"
+          }
+        },
+        {
+          "name": "VERIFIER l'historique (2 messages)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('au moins 2 messages', () => pm.expect(j.meta.total).to.be.at.least(2));",
+                  "pm.test('ordre chronologique', () => {",
+                  "  const d = j.data.map(m => new Date(m.createdAt).getTime());",
+                  "  pm.expect(d).to.eql([...d].sort((a, b) => a - b));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/messages/threads/{{threadId}}?limit=100"
+          }
+        },
+        {
+          "name": "MESSAGE vide refuse -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('code VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/messages/threads/{{threadId}}/messages"
+          }
+        },
+        {
+          "name": "CONVERSATION inexistante -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('code NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/messages/threads/000000000000000000000000"
+          }
+        },
+        {
+          "name": "MESSAGERIE sans token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('code UNAUTHORIZED', () => pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/messages/threads"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Upload PDF & Matching",
+      "item": [
+        {
+          "name": "TELEVERSER un CV (PDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('URL publique /uploads/*.pdf', () => pm.expect(j.url).to.match(/^\\/uploads\\/[A-Za-z0-9._-]+\\.pdf$/));",
+                  "pm.test('type PDF', () => pm.expect(j.mimeType).to.eql('application/pdf'));",
+                  "pm.collectionVariables.set('cvUrl', j.url);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "{{cvPdfPath}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/uploads"
+          }
+        },
+        {
+          "name": "TELECHARGER le CV televerse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('contenu PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('pdf'));",
+                  "pm.test('fichier non vide', () => pm.expect(pm.response.responseSize).to.be.above(100));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{cvUrl}}"
+          }
+        },
+        {
+          "name": "MATCHING CV -> offres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('competences extraites du CV', () => pm.expect(j.cvSkills).to.be.an('array'));",
+                  "pm.test('resultats tries par score decroissant', () => {",
+                  "  const s = j.matches.map(m => m.score);",
+                  "  pm.expect(s).to.eql([...s].sort((a, b) => b - a));",
+                  "});",
+                  "pm.test('au moins une offre analysee', () => pm.expect(j.total).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "cv",
+                  "type": "file",
+                  "src": "{{cvPdfPath}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/matching/cv"
+          }
+        },
+        {
+          "name": "UPLOAD en tant qu'employeur -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));",
+                  "pm.test('code FORBIDDEN', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "{{cvPdfPath}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/uploads"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Securite transversale",
+      "item": [
+        {
+          "name": "Token invalide -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('code UNAUTHORIZED', () => pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "abc.def.ghi",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/applications/me"
+          }
+        },
+        {
+          "name": "Acces admin requis -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));",
+                  "pm.test('code FORBIDDEN', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/applications"
+          }
+        },
+        {
+          "name": "Utilisateur inconnu -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('code NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/users/utilisateur-inconnu"
+          }
+        },
+        {
+          "name": "Identifiant Mongo invalide -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('code INVALID_ID', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_ID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/internships/pas-un-identifiant"
+          }
+        },
+        {
+          "name": "CORS preflight OPTIONS -> 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 ou 200', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test('en-tete Access-Control-Allow-Origin', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:5173"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST"
+              }
+            ],
+            "url": "{{baseUrl}}/api/internships"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "frontendUrl",
+      "value": "http://localhost:5173",
+      "type": "string"
+    },
+    {
+      "key": "registryUrl",
+      "value": "http://localhost:8761",
+      "type": "string"
+    },
+    {
+      "key": "studentEmail",
+      "value": "student@greenjob.tn",
+      "type": "string"
+    },
+    {
+      "key": "studentPassword",
+      "value": "student123",
+      "type": "string"
+    },
+    {
+      "key": "employerEmail",
+      "value": "employer@greenjob.tn",
+      "type": "string"
+    },
+    {
+      "key": "employerPassword",
+      "value": "employer123",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@greenjob.tn",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "admin123",
+      "type": "string"
+    },
+    {
+      "key": "companyId",
+      "value": "company1",
+      "type": "string"
+    },
+    {
+      "key": "cvPdfPath",
+      "value": "C:\\Users\\rabii\\OneDrive\\Desktop\\rabi3\\greenjob\\postman\\assets\\cv-test.pdf",
+      "type": "string"
+    },
+    {
+      "key": "studentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student2Token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uniqueEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "registeredUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "internshipId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "internshipToDeleteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "application2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "agreementId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "threadId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "messageId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "replyMessageId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cvUrl",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

@@ -1,0 +1,1261 @@
+{
+  "info": {
+    "_postman_id": "b6f1c2a0-9d43-4e8a-9b12-7c0e5f4a1d22",
+    "name": "GreenJob - CRUD manuel (local sans Docker)",
+    "description": "Collection manuelle pour tester le CRUD complet des offres de stage : connexion, ajout, affichage, modification, fermeture, suppression, tous les métiers et contrôles de sécurité.\\n\\nBase URL par défaut : http://localhost:8081 (gateway). Si vous utilisez le proxy du frontend, mettez http://localhost:5173.\\n\\nLes tokens et l'identifiant d'offre sont mémorisés automatiquement dans les variables de la collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Connexion (tokens)",
+      "item": [
+        {
+          "name": "Login EMPLOYER",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"employer@greenjob.tn\",\"password\":\"employer123\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"employerToken\", pm.response.json().token);",
+                  "  if (pm.response.json().user && pm.response.json().user.id) {",
+                  "    pm.collectionVariables.set(\"employerId\", pm.response.json().user.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login STUDENT",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"student@greenjob.tn\",\"password\":\"student123\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"studentToken\", pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@greenjob.tn\",\"password\":\"admin123\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"adminToken\", pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login EMPLOYER 2 (test 403)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"employer2@greenjob.tn\",\"password\":\"employer123\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"employer2Token\", pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - AJOUTER (CREATE)",
+      "item": [
+        {
+          "name": "Créer une offre (Développeur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"companyId\":\"company1\",\"title\":\"Stage PFE Développeur Node.js\",\"description\":\"Développement d'une API REST avec Node.js et MongoDB\",\"type\":\"STAGE_PFE\",\"domain\":\"Informatique\",\"metier\":\"Développeur\",\"skills\":[\"Node.js\",\"MongoDB\",\"Express\"],\"region\":\"Tunis\",\"durationMonths\":6,\"startDate\":\"2026-12-01T00:00:00.000Z\",\"remunerated\":true,\"salary\":800,\"places\":2,\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/internships",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Offre créée (201)\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"internshipId\", pm.response.json()._id);",
+                  "  console.log(\"internshipId =\", pm.response.json()._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - AFFICHER (READ)",
+      "item": [
+        {
+          "name": "Toutes les offres (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"Liste 200\", function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Offre par ID (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships/{{internshipId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships", "{{internshipId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"Offre trouvée (200)\", function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtre métier = Développeur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships?metier=Développeur",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships"],
+              "query": [{"key": "metier", "value": "Développeur"}]
+            }
+          }
+        },
+        {
+          "name": "Filtre région + statut",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships?region=Tunis&status=OPEN",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships"],
+              "query": [
+                {"key": "region", "value": "Tunis"},
+                {"key": "status", "value": "OPEN"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recherche texte (search=Node.js)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships?search=Node.js",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships"],
+              "query": [{"key": "search", "value": "Node.js"}]
+            }
+          }
+        },
+        {
+          "name": "Pagination et tri",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships?page=1&limit=10&sort=-createdAt",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "limit", "value": "10"},
+                {"key": "sort", "value": "-createdAt"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - MODIFIER (UPDATE)",
+      "item": [
+        {
+          "name": "Modifier l'offre (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Stage PFE Développeur Node.js (MODIFIÉ)\",\"metier\":\"Data / IA\",\"description\":\"Mission mise à jour : pipeline de données et API.\",\"places\":3,\"salary\":1000}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/internships/{{internshipId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships", "{{internshipId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"Offre modifiée (200)\", function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fermer l'offre (PATCH /close)",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Authorization", "value": "Bearer {{employerToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships/{{internshipId}}/close",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships", "{{internshipId}}", "close"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Offre fermée (200)\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Statut CLOSED\", function () { pm.expect(pm.response.json().status).to.eql(\"CLOSED\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - SUPPRIMER (DELETE)",
+      "item": [
+        {
+          "name": "Supprimer l'offre (DELETE)",
+          "request": {
+            "method": "DELETE",
+            "header": [{"key": "Authorization", "value": "Bearer {{employerToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships/{{internshipId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships", "{{internshipId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"Offre supprimée (204)\", function () { pm.response.to.have.status(204); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vérifier la suppression (GET -> 404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships/{{internshipId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships", "{{internshipId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"Introuvable (404)\", function () { pm.response.to.have.status(404); });"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - TOUS LES MÉTIERS (6 offres)",
+      "item": [
+        {
+          "name": "Créer - Développeur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Stage Développeur\",\"description\":\"Offre de test métier Développeur\",\"type\":\"STAGE_PFE\",\"metier\":\"Développeur\",\"region\":\"Tunis\",\"skills\":[\"Node.js\"],\"places\":1,\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships", "host": ["{{baseUrl}}"], "path": ["api", "internships"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"201\", function () { pm.response.to.have.status(201); });"]}}]
+        },
+        {
+          "name": "Créer - Data / IA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Stage Data / IA\",\"description\":\"Offre de test métier Data / IA\",\"type\":\"STAGE_PFE\",\"metier\":\"Data / IA\",\"region\":\"Tunis\",\"skills\":[\"Python\"],\"places\":1,\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships", "host": ["{{baseUrl}}"], "path": ["api", "internships"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"201\", function () { pm.response.to.have.status(201); });"]}}]
+        },
+        {
+          "name": "Créer - Designer UX/UI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Stage Designer UX/UI\",\"description\":\"Offre de test métier Designer UX/UI\",\"type\":\"STAGE_ETE\",\"metier\":\"Designer UX/UI\",\"region\":\"Sfax\",\"skills\":[\"Figma\"],\"places\":1,\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships", "host": ["{{baseUrl}}"], "path": ["api", "internships"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"201\", function () { pm.response.to.have.status(201); });"]}}]
+        },
+        {
+          "name": "Créer - Marketing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Stage Marketing\",\"description\":\"Offre de test métier Marketing\",\"type\":\"STAGE_ETE\",\"metier\":\"Marketing\",\"region\":\"Tunis\",\"skills\":[\"SEO\"],\"places\":1,\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships", "host": ["{{baseUrl}}"], "path": ["api", "internships"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"201\", function () { pm.response.to.have.status(201); });"]}}]
+        },
+        {
+          "name": "Créer - Infrastructure / DevOps",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Stage Infrastructure / DevOps\",\"description\":\"Offre de test métier Infrastructure / DevOps\",\"type\":\"ALTERNANCE\",\"metier\":\"Infrastructure / DevOps\",\"region\":\"Sousse\",\"skills\":[\"Docker\",\"Linux\"],\"places\":1,\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships", "host": ["{{baseUrl}}"], "path": ["api", "internships"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"201\", function () { pm.response.to.have.status(201); });"]}}]
+        },
+        {
+          "name": "Créer - Ressources humaines",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Stage Ressources humaines\",\"description\":\"Offre de test métier Ressources humaines\",\"type\":\"STAGE_OBSERVATION\",\"metier\":\"Ressources humaines\",\"region\":\"Tunis\",\"skills\":[\"Recrutement\"],\"places\":1,\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships", "host": ["{{baseUrl}}"], "path": ["api", "internships"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"201\", function () { pm.response.to.have.status(201); });"]}}]
+        },
+        {
+          "name": "Filtrer - Développeur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{baseUrl}}/api/internships?metier=Développeur", "host": ["{{baseUrl}}"], "path": ["api", "internships"], "query": [{"key": "metier", "value": "Développeur"}]}
+          }
+        },
+        {
+          "name": "Filtrer - Data / IA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{baseUrl}}/api/internships?metier=Data / IA", "host": ["{{baseUrl}}"], "path": ["api", "internships"], "query": [{"key": "metier", "value": "Data / IA"}]}
+          }
+        },
+        {
+          "name": "Filtrer - Designer UX/UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{baseUrl}}/api/internships?metier=Designer UX/UI", "host": ["{{baseUrl}}"], "path": ["api", "internships"], "query": [{"key": "metier", "value": "Designer UX/UI"}]}
+          }
+        },
+        {
+          "name": "Filtrer - Marketing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{baseUrl}}/api/internships?metier=Marketing", "host": ["{{baseUrl}}"], "path": ["api", "internships"], "query": [{"key": "metier", "value": "Marketing"}]}
+          }
+        },
+        {
+          "name": "Filtrer - Infrastructure / DevOps",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{baseUrl}}/api/internships?metier=Infrastructure / DevOps", "host": ["{{baseUrl}}"], "path": ["api", "internships"], "query": [{"key": "metier", "value": "Infrastructure / DevOps"}]}
+          }
+        },
+        {
+          "name": "Filtrer - Ressources humaines",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{baseUrl}}/api/internships?metier=Ressources humaines", "host": ["{{baseUrl}}"], "path": ["api", "internships"], "query": [{"key": "metier", "value": "Ressources humaines"}]}
+          }
+        },
+        {
+          "name": "Filtre insensible aux accents (developpeur)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{baseUrl}}/api/internships?metier=developpeur", "host": ["{{baseUrl}}"], "path": ["api", "internships"], "query": [{"key": "metier", "value": "developpeur"}]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"200\", function () { pm.response.to.have.status(200); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "07 - SÉCURITÉ (erreurs attendues)",
+      "item": [
+        {
+          "name": "Modifier SANS token -> 401",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Tentative sans token\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships/{{internshipId}}", "host": ["{{baseUrl}}"], "path": ["api", "internships", "{{internshipId}}"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"401 UNAUTHORIZED\", function () { pm.response.to.have.status(401); });"]}}]
+        },
+        {
+          "name": "Modifier avec token STUDENT -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Tentative étudiant\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships/{{internshipId}}", "host": ["{{baseUrl}}"], "path": ["api", "internships", "{{internshipId}}"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"403 FORBIDDEN\", function () { pm.response.to.have.status(403); });"]}}]
+        },
+        {
+          "name": "Modifier avec EMPLOYER 2 -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employer2Token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Tentative autre employeur\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships/{{internshipId}}", "host": ["{{baseUrl}}"], "path": ["api", "internships", "{{internshipId}}"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"403 FORBIDDEN\", function () { pm.response.to.have.status(403); });"]}}]
+        },
+        {
+          "name": "Créer avec type invalide -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Type invalide\",\"type\":\"CDI\",\"deadline\":\"2026-12-31T23:59:59.999Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{baseUrl}}/api/internships", "host": ["{{baseUrl}}"], "path": ["api", "internships"]}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"400 VALIDATION_ERROR\", function () { pm.response.to.have.status(400); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "08 - LIEN MEET (visio)",
+      "description": "Tester l'ajout d'un lien Google Meet sur une candidature. La requête 0 crée automatiquement une candidature et remplit applicationId. Ensuite exécute la 2 (Meet).",
+      "item": [
+        {
+          "name": "0. CRÉER UNE CANDIDATURE (remplit applicationId tout seul)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"Étudiant Test\",\"email\":\"student@greenjob.tn\",\"phone\":\"+216 20 123 456\",\"school\":\"ENSIAS\",\"level\":\"PFE\",\"specialty\":\"Génie logiciel\",\"coverLetter\":\"Je souhaite postuler à cette offre.\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/internships/{{internshipId}}/applications",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships", "{{internshipId}}", "applications"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "if (pm.response.code === 201) {",
+            "  const id = pm.response.json()._id;",
+            "  pm.collectionVariables.set('applicationId', id);",
+            "  console.log('applicationId =', id);",
+            "} else if (pm.response.code === 409) {",
+            "  console.warn('Candidature déjà existante : exécute la requête 1 pour récupérer l ID.');",
+            "}",
+            "pm.test('Candidature prête (201 ou 409)', function () {",
+            "  pm.expect([201, 409]).to.include(pm.response.code);",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "1. Lister les candidatures (récupérer applicationId)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{employerToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/internships/{{internshipId}}/applications",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "internships", "{{internshipId}}", "applications"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Candidatures 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.length) {",
+                  "  pm.collectionVariables.set(\"applicationId\", body.data[0]._id);",
+                  "  console.log(\"applicationId =\", body.data[0]._id);",
+                  "} else { console.warn(\"Aucune candidature : faites postuler un étudiant d'abord.\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Ajouter / modifier le lien Meet",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"meetLink\":\"https://meet.google.com/ovb-cecz-fvg\",\"meetDate\":\"2026-11-25T10:30:00.000Z\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/meet",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "meet"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Meet enregistré (200)\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Lien correct\", function () {",
+                  "  pm.expect(pm.response.json().meetLink).to.match(/^https:\\/\\/meet\\.google\\.com\\//);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Voir côté étudiant (GET /api/applications/me)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "me"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = (pm.response.json().data) || [];",
+                  "const found = items.find(a => a._id === pm.collectionVariables.get(\"applicationId\"));",
+                  "pm.test(\"Lien Meet visible par l'étudiant\", function () {",
+                  "  pm.expect(found && found.meetLink).to.match(/^https:\\/\\/meet\\.google\\.com\\//);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Effacer le lien Meet",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"meetLink\":\"\",\"meetDate\":null}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/meet",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "meet"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Lien effacé (200)\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"meetLink vide\", function () { pm.expect(pm.response.json().meetLink).to.eql(\"\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Lien invalide -> 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"meetLink\":\"meet.google.com/ovb-cecz-fvg\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/meet",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "meet"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"400 VALIDATION_ERROR\", function () { pm.response.to.have.status(400); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Étudiant essaie -> 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"meetLink\":\"https://meet.google.com/ovb-cecz-fvg\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/meet",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "meet"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"403 FORBIDDEN\", function () { pm.response.to.have.status(403); });"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - UPLOAD PDF & MATCHING",
+      "description": "Tester l'upload d'un CV PDF depuis le dossier Téléchargements et le matching avec les offres. Dans Body > form-data, clique sur 'Select files' à côté du champ 'file' (ou 'cv') et choisis n'importe quel PDF.",
+      "item": [
+        {
+          "name": "1. Upload CV (PDF) -> cvUrl",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{"key": "file", "type": "file", "src": "{{cvPdfPath}}"}]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/uploads",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "uploads"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Upload 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set(\"cvUrl\", body.url);",
+                  "  console.log(\"cvUrl =\", body.url);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Télécharger le PDF uploadé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{cvUrl}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{cvUrl}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"PDF accessible (200)\", function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Upload lettre de motivation (PDF)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{"key": "file", "type": "file", "src": "{{cvPdfPath}}"}]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/uploads",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "uploads"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"coverLetterUrl\", pm.response.json().url);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. MATCHING du CV avec les offres",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{"key": "cv", "type": "file", "src": "{{cvPdfPath}}"}]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/matching/cv",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "matching", "cv"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Matching 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  console.log(\"Compétences CV :\", body.cvSkills);",
+                  "  console.log(\"Offres comparées :\", body.total);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Matching avec filtre statut=OPEN",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{"key": "cv", "type": "file", "src": "{{cvPdfPath}}"}]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/matching/cv?status=OPEN",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "matching", "cv"],
+              "query": [{"key": "status", "value": "OPEN"}]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"Matching 200\", function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Upload non-PDF -> 400 (fichier 1.txt)",
+          "_note": "Le champ file est pré-rempli avec {{nonPdfPath}} (un .txt) pour déclencher 400 INVALID_FILE_TYPE.",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{"key": "file", "type": "file", "src": "{{nonPdfPath}}"}]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/uploads",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "uploads"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"400 INVALID_FILE_TYPE\", function () { pm.response.to.have.status(400); });"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10 - CANDIDATURES & TRANSITIONS",
+      "description": "Règle R5 : on ne peut PAS passer directement de SUBMITTED a ACCEPTED. Il faut d'abord SHORTLISTED. Prérequis : applicationId renseigné (voir dossier 08) et une candidature au statut SUBMITTED.",
+      "item": [
+        {
+          "name": "1. SUBMITTED -> SHORTLISTED (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"SHORTLISTED\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "status"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test(\"200\", function () { pm.response.to.have.status(200); });",
+            "pm.test(\"Statut SHORTLISTED\", function () { pm.expect(pm.response.json().status).to.eql(\"SHORTLISTED\"); });"
+          ]}}]
+        },
+        {
+          "name": "2. SHORTLISTED -> ACCEPTED (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ACCEPTED\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "status"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test(\"200\", function () { pm.response.to.have.status(200); });",
+            "pm.test(\"Statut ACCEPTED\", function () { pm.expect(pm.response.json().status).to.eql(\"ACCEPTED\"); });"
+          ]}}]
+        },
+        {
+          "name": "3. Convention créée automatiquement (DRAFT)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{employerToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/agreements/by-application/{{applicationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "agreements", "by-application", "{{applicationId}}"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test(\"Convention trouvée (200)\", function () { pm.response.to.have.status(200); });",
+            "pm.test(\"Statut DRAFT\", function () { pm.expect(pm.response.json().status).to.eql(\"DRAFT\"); });"
+          ]}}]
+        },
+        {
+          "name": "4. SUBMITTED -> ACCEPTED direct (400 attendu)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ACCEPTED\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "status"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test(\"400 INVALID_TRANSITION\", function () { pm.response.to.have.status(400); });"
+          ]}}]
+        },
+        {
+          "name": "5. SUBMITTED -> REJECTED (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"REJECTED\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "status"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"200\", function () { pm.response.to.have.status(200); });"]}}]
+        },
+        {
+          "name": "6. Retrait par l'étudiant (withdraw)",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/applications/{{applicationId}}/withdraw",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "applications", "{{applicationId}}", "withdraw"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test(\"200\", function () { pm.response.to.have.status(200); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "11 - MESSAGERIE (conversations)",
+      "description": "Messagerie entre étudiant et employeur. Exécuter d'abord 01 - Login EMPLOYER (remplit employerId) et Login STUDENT, puis 1. CRÉER une conversation (remplit threadId).",
+      "item": [
+        {
+          "name": "1. CRÉER une conversation (remplit threadId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{studentToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"recipientId\":\"{{employerId}}\",\"recipientRole\":\"EMPLOYER\",\"recipientName\":\"Employeur Demo\",\"internshipId\":\"{{internshipId}}\",\"internshipTitle\":\"Stage Postman\",\"subject\":\"Question sur le stage\",\"content\":\"Bonjour, je souhaite postuler a votre stage.\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/messages/threads",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "messages", "threads"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+            "if (pm.response.code === 201) {",
+            "  const j = pm.response.json();",
+            "  pm.collectionVariables.set('threadId', j.thread._id);",
+            "  pm.collectionVariables.set('messageId', j.message._id);",
+            "  console.log('threadId =', j.thread._id);",
+            "}"
+          ]}}]
+        },
+        {
+          "name": "2. LIRE mes conversations",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/messages/threads",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "messages", "threads"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('200 OK', function () { pm.response.to.have.status(200); });"
+          ]}}]
+        },
+        {
+          "name": "3. LIRE la conversation (employeur)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{employerToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/messages/threads/{{threadId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "messages", "threads", "{{threadId}}"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('200 OK', function () { pm.response.to.have.status(200); });"
+          ]}}]
+        },
+        {
+          "name": "4. ENVOYER un message (réponse employeur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{employerToken}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\":\"Bonjour, merci pour votre interet. Envoyez-nous votre CV.\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/messages/threads/{{threadId}}/messages",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "messages", "threads", "{{threadId}}", "messages"]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('201 Created', function () { pm.response.to.have.status(201); });"
+          ]}}]
+        },
+        {
+          "name": "5. VOIR l'historique complet",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{employerToken}}"}],
+            "url": {
+              "raw": "{{baseUrl}}/api/messages/threads/{{threadId}}?limit=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "messages", "threads", "{{threadId}}"],
+              "query": [{"key": "limit", "value": "100"}]
+            }
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('200 OK', function () { pm.response.to.have.status(200); });"
+          ]}}]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8081"},
+    {"key": "employerToken", "value": ""},
+    {"key": "studentToken", "value": ""},
+    {"key": "adminToken", "value": ""},
+    {"key": "employer2Token", "value": ""},
+    {"key": "internshipId", "value": ""},
+    {"key": "applicationId", "value": ""},
+    {"key": "cvUrl", "value": ""},
+    {"key": "coverLetterUrl", "value": ""},
+    {"key": "cvPdfPath", "value": "C:\\Users\\rabii\\Downloads\\3- Normalisation.pdf"},
+    {"key": "nonPdfPath", "value": "C:\\Users\\rabii\\Downloads\\1.txt"},
+    {"key": "employerId", "value": ""},
+    {"key": "threadId", "value": ""},
+    {"key": "messageId", "value": ""}
+  ]
+}

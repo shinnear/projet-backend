@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GreenJob — Administration</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">GreenJob <span>Stages</span></div>
+    <nav class="topnav">
+      <a href="#servicesSection">Services</a>
+      <a href="#routesSection">Routes</a>
+      <a href="#offersSection">Offres</a>
+      <a href="#applicationsSection">Candidatures</a>
+      <a href="#agreementsSection">Conventions</a>
+    </nav>
+    <div class="user">
+      <div class="user-text">
+        <strong id="userName">—</strong>
+        <span id="userRole">—</span>
+      </div>
+      <button id="logoutBtn" class="secondary small">Déconnexion</button>
+    </div>
+  </header>
+
+  <main class="dash">
+    <section class="hero">
+      <div>
+        <h1>Administration</h1>
+        <p id="pageSubtitle">Vue globale du registre, des offres, des candidatures et des conventions.</p>
+      </div>
+      <div id="stats" class="stat-grid"></div>
+    </section>
+
+    <section id="servicesSection" class="wide">
+      <h2>Services enregistrés <button id="refreshServices" class="secondary small">Rafraîchir</button></h2>
+      <div id="services" class="service-grid"></div>
+    </section>
+
+    <section id="routesSection" class="wide">
+      <h2>Routes de la gateway <button id="refreshRoutes" class="secondary small">Rafraîchir</button></h2>
+      <div id="routes" class="route-list"></div>
+    </section>
+
+    <section id="offersSection" class="wide">
+      <h2>Toutes les offres <button id="refreshOffers" class="secondary small">Rafraîchir</button></h2>
+      <div id="allOffers" class="list"></div>
+    </section>
+
+    <section id="applicationsSection" class="wide">
+      <h2>Toutes les candidatures <button id="refreshApplications" class="secondary small">Rafraîchir</button></h2>
+      <div id="allApplications" class="list"></div>
+    </section>
+
+    <section id="agreementsSection" class="wide">
+      <h2>Toutes les conventions <button id="refreshAgreements" class="secondary small">Rafraîchir</button></h2>
+      <div id="allAgreements" class="list"></div>
+    </section>
+
+    <section class="wide">
+      <h2>Journal <button id="clearLog" class="secondary small">Vider</button></h2>
+      <pre id="log" class="log"></pre>
+    </section>
+  </main>
+
+  <script type="module" src="js/pages/admin.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GreenJob — Espace étudiant</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">GreenJob <span>Stages</span></div>
+    <nav class="topnav">
+      <a href="#offersSection">Offres</a>
+      <a href="#matchingSection">Matching</a>
+      <a href="#applicationsSection">Mes candidatures</a>
+      <a href="#agreementsSection">Mes conventions</a>
+      <a href="#messagesSection">Messages</a>
+    </nav>
+    <div class="user">
+      <div class="user-text">
+        <strong id="userName">—</strong>
+        <span id="userRole">—</span>
+      </div>
+      <button id="logoutBtn" class="secondary small">Déconnexion</button>
+    </div>
+  </header>
+
+  <main class="dash">
+    <section class="hero">
+      <div>
+        <h1>Espace étudiant</h1>
+        <p id="pageSubtitle">Trouvez votre stage, postulez en ligne et suivez vos conventions.</p>
+      </div>
+      <div id="stats" class="stat-grid"></div>
+    </section>
+
+    <section id="offersSection" class="wide">
+      <h2>Offres de stage <small id="offerCount"></small></h2>
+      <div class="row">
+        <div>
+          <label for="filterSearch">Recherche</label>
+          <input id="filterSearch" placeholder="Titre, compétence, mot-clé" />
+        </div>
+        <div>
+          <label for="filterMetier">Métier</label>
+          <input id="filterMetier" placeholder="Développeur, Designer…" />
+        </div>
+        <div>
+          <label for="filterRegion">Région</label>
+          <input id="filterRegion" placeholder="Tunis" />
+        </div>
+        <div>
+          <label for="filterStatus">Statut</label>
+          <select id="filterStatus">
+            <option value="OPEN">OPEN</option>
+            <option value="">Toutes</option>
+            <option value="CLOSED">CLOSED</option>
+            <option value="EXPIRED">EXPIRED</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="loadOffers">Rechercher</button>
+      </div>
+      <div id="offers" class="list"></div>
+    </section>
+
+    <section id="matchingSection" class="wide">
+      <h2>Matching intelligent <small>CV → offres</small></h2>
+      <p class="hint">Importez votre CV (PDF) : le système extrait vos compétences et propose les offres les plus pertinentes avec un score et la raison du match.</p>
+      <div class="row">
+        <div>
+          <label for="matchCvFile">Mon CV <span class="hint">(PDF)</span></label>
+          <input id="matchCvFile" class="file-input" type="file" accept="application/pdf,.pdf" />
+        </div>
+        <div class="actions" style="align-self:end">
+          <button id="runMatching" type="button">Trouver mes stages</button>
+        </div>
+      </div>
+      <div id="matchSkills" class="hint"></div>
+      <div id="matchResults" class="list"></div>
+    </section>
+
+    <section id="applicationsSection" class="wide">
+      <h2>Mes candidatures <button id="loadMyApplications" class="secondary small">Rafraîchir</button></h2>
+      <div id="myApplications" class="list"></div>
+    </section>
+
+    <section id="agreementsSection" class="wide">
+      <h2>Mes conventions <button id="refreshAgreements" class="secondary small">Rafraîchir</button></h2>
+      <div id="agreementDetail"></div>
+      <div id="myAgreements" class="list"></div>
+    </section>
+
+    <section id="messagesSection" class="wide">
+      <h2>Messages <button id="refreshThreads" class="secondary small">Rafraîchir</button></h2>
+      <div id="threadList" class="list"></div>
+      <div id="threadDetail" class="card" style="display:none"></div>
+      <div id="messageComposer" style="display:none">
+        <textarea id="messageInput" rows="3" placeholder="Écrire un message…"></textarea>
+        <div class="row">
+          <div>
+            <label for="messageAttachment">Pièce jointe <span class="hint">(PDF, optionnel)</span></label>
+            <input id="messageAttachment" class="file-input" type="file" accept="application/pdf,.pdf" />
+          </div>
+          <div class="actions" style="align-self:end">
+            <button id="sendMessageBtn" type="button">Envoyer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wide">
+      <h2>Journal <button id="clearLog" class="secondary small">Vider</button></h2>
+      <pre id="log" class="log"></pre>
+    </section>
+  </main>
+
+  <!-- Formulaire de candidature (ouvert depuis une offre) -->
+  <dialog id="applyDialog" class="modal">
+    <form id="applyForm" novalidate>
+      <header class="modal-head">
+        <div>
+          <h2>Postuler à cette offre</h2>
+          <p id="applyOfferTitle" class="modal-sub">—</p>
+        </div>
+        <button type="button" id="closeApply" class="secondary small" aria-label="Fermer">Fermer</button>
+      </header>
+
+      <input id="internshipId" type="hidden" />
+
+      <div class="row">
+        <div>
+          <label for="fullName">Nom complet</label>
+          <input id="fullName" placeholder="Prénom Nom" required />
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="vous@ecole.tn" required />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="phone">Téléphone</label>
+          <input id="phone" placeholder="+216 20 123 456" required />
+        </div>
+        <div>
+          <label for="school">École / université</label>
+          <input id="school" placeholder="ESPRIT" required />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="level">Niveau</label>
+          <select id="level">
+            <option value="1ère année">1ère année</option>
+            <option value="2ème année">2ème année</option>
+            <option value="3ème année">3ème année</option>
+            <option value="Licence">Licence</option>
+            <option value="Master 1">Master 1</option>
+            <option value="Master 2">Master 2</option>
+            <option value="PFE" selected>PFE (dernière année)</option>
+          </select>
+        </div>
+        <div>
+          <label for="specialty">Spécialité / filière</label>
+          <input id="specialty" placeholder="Génie logiciel" required />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="cvFile">CV <span class="hint">(fichier PDF)</span></label>
+          <input id="cvFile" class="file-input" type="file" accept="application/pdf,.pdf" required />
+          <div class="hint">PDF, 5 Mo maximum</div>
+        </div>
+        <div>
+          <label for="availability">Disponible à partir du <span class="hint">(optionnel)</span></label>
+          <input id="availability" type="date" />
+        </div>
+      </div>
+
+      <fieldset class="letter-choice">
+        <legend>Lettre de motivation</legend>
+        <label class="radio"><input type="radio" name="letterMode" value="text" checked /> Écrire ma lettre</label>
+        <label class="radio"><input type="radio" name="letterMode" value="file" /> Importer ma lettre en PDF</label>
+      </fieldset>
+
+      <div id="letterTextPanel">
+        <label for="cover">Ma lettre <span class="hint">(30 caractères minimum)</span></label>
+        <textarea id="cover" rows="5" placeholder="Pourquoi cette offre ? Vos compétences, vos projets…"></textarea>
+        <div class="char-count"><span id="coverCount">0</span> caractères</div>
+      </div>
+
+      <div id="letterFilePanel" class="is-hidden">
+        <label for="letterFile">Ma lettre <span class="hint">(fichier PDF)</span></label>
+        <input id="letterFile" class="file-input" type="file" accept="application/pdf,.pdf" />
+        <div class="hint">PDF, 5 Mo maximum</div>
+      </div>
+
+      <label class="check">
+        <input id="consent" type="checkbox" />
+        <span>J’accepte que ces informations soient transmises à l’entreprise pour l’étude de ma candidature.</span>
+      </label>
+
+      <div id="applyError" class="form-error" role="alert"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="cancelApply" class="secondary">Annuler</button>
+        <button type="submit" id="submitApply">Envoyer ma candidature</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/pages/student.js?v=4"></script>
+</body>
+</html>

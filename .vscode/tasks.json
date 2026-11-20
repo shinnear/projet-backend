@@ -1,0 +1,55 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "GreenJob: Installer les dépendances",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\install-local.ps1"
+      ],
+      "problemMatcher": [],
+      "detail": "npm install dans tous les services (à faire une seule fois)"
+    },
+    {
+      "label": "GreenJob: Démarrer (local, sans Docker)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\start-local.ps1"
+      ],
+      "problemMatcher": [],
+      "detail": "Lance le registre, les 7 services, la gateway et le frontend"
+    },
+    {
+      "label": "GreenJob: Arrêter",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\start-local.ps1",
+        "-Stop"
+      ],
+      "problemMatcher": [],
+      "detail": "Arrête uniquement les processus lancés par start-local.ps1"
+    },
+    {
+      "label": "GreenJob: Tests (internship-service)",
+      "type": "shell",
+      "command": "npm.cmd",
+      "args": ["test"],
+      "options": {
+        "cwd": "${workspaceFolder}\\internship-service"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

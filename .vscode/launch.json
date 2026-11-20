@@ -1,0 +1,155 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "GreenJob: Registry (8761)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/eureka-server/src/server.js",
+      "cwd": "${workspaceFolder}/eureka-server",
+      "env": { "PORT": "8761", "NODE_ENV": "development" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Internship (3007)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/internship-service/src/server.js",
+      "cwd": "${workspaceFolder}/internship-service",
+      "env": {
+        "PORT": "3007",
+        "MONGO_URI": "",
+        "UPLOAD_DIR": "${workspaceFolder}/internship-service/uploads",
+        "REGISTRY_URL": "http://localhost:8761",
+        "SERVICE_HOSTNAME": "localhost",
+        "JWT_SECRET": "dev-secret-change-me-at-least-32-chars!",
+        "NODE_ENV": "development"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Messages (3008)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/microservices/message-service/src/server.js",
+      "cwd": "${workspaceFolder}/microservices/message-service",
+      "env": {
+        "PORT": "3008",
+        "MONGO_URI": "",
+        "REGISTRY_URL": "http://localhost:8761",
+        "SERVICE_HOSTNAME": "localhost",
+        "JWT_SECRET": "dev-secret-change-me-at-least-32-chars!",
+        "NODE_ENV": "development"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Auth (3001)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/microservices/auth-service/src/server.js",
+      "cwd": "${workspaceFolder}/microservices/auth-service",
+      "env": {
+        "PORT": "3001",
+        "REGISTRY_URL": "http://localhost:8761",
+        "SERVICE_HOSTNAME": "localhost",
+        "JWT_SECRET": "dev-secret-change-me-at-least-32-chars!"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Jobs (3002)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/microservices/jobs-service/src/server.js",
+      "cwd": "${workspaceFolder}/microservices/jobs-service",
+      "env": {
+        "PORT": "3002",
+        "REGISTRY_URL": "http://localhost:8761",
+        "SERVICE_HOSTNAME": "localhost"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Training (3004)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/microservices/training-service/src/server.js",
+      "cwd": "${workspaceFolder}/microservices/training-service",
+      "env": {
+        "PORT": "3004",
+        "REGISTRY_URL": "http://localhost:8761",
+        "SERVICE_HOSTNAME": "localhost"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Projects (3005)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/microservices/projects-service/src/server.js",
+      "cwd": "${workspaceFolder}/microservices/projects-service",
+      "env": {
+        "PORT": "3005",
+        "REGISTRY_URL": "http://localhost:8761",
+        "SERVICE_HOSTNAME": "localhost"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Reviews (3006)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/microservices/reviews-service/src/server.js",
+      "cwd": "${workspaceFolder}/microservices/reviews-service",
+      "env": {
+        "PORT": "3006",
+        "REGISTRY_URL": "http://localhost:8761",
+        "SERVICE_HOSTNAME": "localhost"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Gateway (8081)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/api-gateway/src/server.js",
+      "cwd": "${workspaceFolder}/api-gateway",
+      "env": {
+        "PORT": "8081",
+        "REGISTRY_URL": "http://localhost:8761"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "GreenJob: Frontend (5173)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/frontend/server.js",
+      "cwd": "${workspaceFolder}/frontend",
+      "env": {
+        "PORT": "5173",
+        "GATEWAY_URL": "http://localhost:8081"
+      },
+      "console": "integratedTerminal"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "GreenJob: TOUT (sans Docker)",
+      "configurations": [
+        "GreenJob: Registry (8761)",
+        "GreenJob: Internship (3007)",
+        "GreenJob: Messages (3008)",
+        "GreenJob: Auth (3001)",
+        "GreenJob: Jobs (3002)",
+        "GreenJob: Training (3004)",
+        "GreenJob: Projects (3005)",
+        "GreenJob: Reviews (3006)",
+        "GreenJob: Gateway (8081)",
+        "GreenJob: Frontend (5173)"
+      ],
+      "stopAll": true
+    }
+  ]
+}

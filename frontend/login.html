@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GreenJob — Connexion</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="auth-body">
+  <main class="auth-layout">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <span class="auth-logo">G</span>
+        <div>
+          <h1>GreenJob</h1>
+          <p>Module Stages · Connexion</p>
+        </div>
+      </div>
+
+      <form id="loginForm" autocomplete="on" novalidate>
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="vous@greenjob.tn" required />
+
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" placeholder="••••••••" required />
+
+        <div id="loginError" class="form-error" role="alert"></div>
+
+        <button id="loginSubmit" type="submit" class="block">Se connecter</button>
+      </form>
+
+      <div class="demo-box">
+        <p class="demo-title">Comptes de démonstration</p>
+        <button class="demo-account" data-demo-email="employer@greenjob.tn" data-demo-password="employer123">
+          <span class="dot employer"></span>
+          <span><strong>Employeur</strong><small>employer@greenjob.tn · employer123</small></span>
+        </button>
+        <button class="demo-account" data-demo-email="student@greenjob.tn" data-demo-password="student123">
+          <span class="dot student"></span>
+          <span><strong>Étudiant</strong><small>student@greenjob.tn · student123</small></span>
+        </button>
+        <button class="demo-account" data-demo-email="admin@greenjob.tn" data-demo-password="admin123">
+          <span class="dot admin"></span>
+          <span><strong>Administrateur</strong><small>admin@greenjob.tn · admin123</small></span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="auth-footer">
+      GreenJob · microservices Node.js · <span id="apiHint"></span>
+    </footer>
+  </main>
+
+  <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>

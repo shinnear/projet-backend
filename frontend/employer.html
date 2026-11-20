@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GreenJob — Espace employeur</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">GreenJob <span>Stages</span></div>
+    <nav class="topnav">
+      <a href="#offersSection">Offres</a>
+      <a href="#applicationsSection">Candidatures</a>
+      <a href="#agreementsSection">Conventions</a>
+      <a href="#messagesSection">Messages</a>
+    </nav>
+    <div class="user">
+      <div class="user-text">
+        <strong id="userName">—</strong>
+        <span id="userRole">—</span>
+      </div>
+      <button id="logoutBtn" class="secondary small">Déconnexion</button>
+    </div>
+  </header>
+
+  <main class="dash">
+    <section class="hero">
+      <div>
+        <h1>Tableau de bord employeur</h1>
+        <p id="pageSubtitle">Publiez vos offres et pilotez vos recrutements.</p>
+      </div>
+      <div id="stats" class="stat-grid"></div>
+    </section>
+
+    <section>
+      <h2>Publier une offre</h2>
+      <form id="offerForm">
+        <label for="metier">Métier</label>
+        <input id="metier" list="metiers" placeholder="Développeur, Designer, Data…" />
+        <datalist id="metiers">
+          <option value="Développeur"></option>
+          <option value="Data / IA"></option>
+          <option value="Designer UX/UI"></option>
+          <option value="Marketing"></option>
+          <option value="Infrastructure / DevOps"></option>
+          <option value="Ressources humaines"></option>
+        </datalist>
+
+        <label for="title">Titre</label>
+        <input id="title" placeholder="Stage PFE développeur Node.js" required />
+
+        <div class="row">
+          <div>
+            <label for="type">Type</label>
+            <select id="type">
+              <option value="STAGE_PFE">STAGE_PFE</option>
+              <option value="STAGE_ETE">STAGE_ETE</option>
+              <option value="STAGE_OBSERVATION">STAGE_OBSERVATION</option>
+              <option value="ALTERNANCE">ALTERNANCE</option>
+            </select>
+          </div>
+          <div>
+            <label for="places">Places</label>
+            <input id="places" type="number" min="1" value="2" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="region">Région</label>
+            <input id="region" placeholder="Tunis" />
+          </div>
+          <div>
+            <label for="durationMonths">Durée (mois)</label>
+            <input id="durationMonths" type="number" min="1" value="6" />
+          </div>
+          <div>
+            <label for="deadline">Date limite</label>
+            <input id="deadline" type="date" />
+          </div>
+        </div>
+
+        <label for="description">Description</label>
+        <textarea id="description" placeholder="Mission, technologies, équipe…"></textarea>
+
+        <div class="actions">
+          <button id="createOffer" type="submit">Publier l’offre</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="offersSection" class="wide">
+      <h2>Mes offres <button id="refreshOffers" class="secondary small">Rafraîchir</button></h2>
+      <div id="myOffers" class="list"></div>
+    </section>
+
+    <section id="applicationsSection" class="wide">
+      <h2>Candidatures <small id="selectedOfferLabel">sélectionnez une offre</small></h2>
+      <div id="offerApplications" class="list">
+        <div class="empty">Choisissez « Candidatures » sur une offre pour afficher les postulants.</div>
+      </div>
+    </section>
+
+    <section id="agreementsSection" class="wide">
+      <h2>Conventions <button id="refreshAgreements" class="secondary small">Rafraîchir</button></h2>
+      <div id="myAgreements" class="list"></div>
+    </section>
+
+    <section id="messagesSection" class="wide">
+      <h2>Messages <button id="refreshThreads" class="secondary small">Rafraîchir</button></h2>
+      <div id="threadList" class="list"></div>
+      <div id="threadDetail" class="card" style="display:none"></div>
+      <div id="messageComposer" style="display:none">
+        <textarea id="messageInput" rows="3" placeholder="Écrire un message…"></textarea>
+        <div class="row">
+          <div>
+            <label for="messageAttachment">Pièce jointe <span class="hint">(PDF, optionnel)</span></label>
+            <input id="messageAttachment" class="file-input" type="file" accept="application/pdf,.pdf" />
+          </div>
+          <div class="actions" style="align-self:end">
+            <button id="sendMessageBtn" type="button">Envoyer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wide">
+      <h2>Journal <button id="clearLog" class="secondary small">Vider</button></h2>
+      <pre id="log" class="log"></pre>
+    </section>
+  </main>
+
+  <script type="module" src="js/pages/employer.js?v=4"></script>
+</body>
+</html>

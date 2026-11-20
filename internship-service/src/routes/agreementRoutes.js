@@ -1,0 +1,12 @@
+const express=require('express');
+const router=express.Router();
+const {authMiddleware}=require('../middlewares/authMiddleware');
+const noSqlInjection=require('../middlewares/noSqlInjection');
+const c=require('../controllers/agreementController');
+router.get('/',authMiddleware,noSqlInjection,c.listAgreements);
+router.get('/by-application/:applicationId',authMiddleware,noSqlInjection,c.getAgreementByApplication);
+router.get('/:id',authMiddleware,noSqlInjection,c.getAgreement);
+router.patch('/:id/send',authMiddleware,noSqlInjection,c.sendAgreement);
+router.patch('/:id/sign',authMiddleware,noSqlInjection,c.signAgreement);
+router.patch('/:id/cancel',authMiddleware,noSqlInjection,c.cancelAgreement);
+module.exports=router;
