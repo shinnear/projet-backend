@@ -1,4 +1,4 @@
-const certificateService = require("./certificate-service");
+const certificateService = require("../services/certificateService");
 
 async function downloadCertificate(req, res, next) {
   try {

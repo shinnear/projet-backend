@@ -1,7 +1,7 @@
-const QuizAttempt = require("./attempt-model");
-const { getCertificateDemoConfig } = require("../../config/certificates");
+const QuizAttempt = require("../models/QuizAttempt");
+const { getCertificateDemoConfig } = require("../config/certificates");
 const learnerResolver = require("./learner");
-const certificatePdf = require("./certificate-pdf");
+const certificatePdf = require("../utils/certificatePdf");
 
 function createError(statusCode, message) {
   const error = new Error(message);

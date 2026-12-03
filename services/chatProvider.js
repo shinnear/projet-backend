@@ -1,5 +1,5 @@
-const gemini = require("../../config/gemini");
-const { createDiagnostics, safeErrorDetails, CLIENT_DISCONNECT } = require("./chat-diagnostics");
+const gemini = require("../config/gemini");
+const { createDiagnostics, safeErrorDetails, CLIENT_DISCONNECT } = require("../utils/chatDiagnostics");
 
 const MAX_ANSWER_CHARACTERS = 8000;
 const SYSTEM_INSTRUCTION = [

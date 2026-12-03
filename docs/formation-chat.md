@@ -8,10 +8,10 @@ the localhost download URL or create conversation records.
 
 ## Configuration
 
-Use Node.js 24 and keep credentials only in the local `.env`. The application
-loads dotenv quietly in `src/app.js`, before loading its routes. `.env` and other
-local environment variants are excluded from Git; `.env.example` contains only
-non-secret examples and an empty API key placeholder.
+Use Node.js 24 and keep credentials only in the local `.env`. The entry point
+`server.js` loads the service root's `.env` before loading the Express app.
+Git ignores local environment files. The tracked `.env.example` contains
+example settings and an empty API key placeholder.
 
 Set `GEMINI_API_KEY` locally and use:
 

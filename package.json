@@ -1,13 +1,13 @@
 {
-  "name": "training_module_backend",
+  "name": "formation-service",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
     "test": "node --test",
     "diagnose:gemini": "node scripts/diagnose-gemini.js",
-    "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "dev": "node --watch server.js",
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",

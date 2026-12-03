@@ -1,8 +1,8 @@
 const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const { after, before, beforeEach, mock, test } = require("node:test");
-const app = require("../src/app");
-const Formation = require("../src/modules/trainings/model");
+const app = require("../app");
+const Formation = require("../models/Formation");
 
 function formation(id, fields = {}) {
   return {

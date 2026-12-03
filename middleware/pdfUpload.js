@@ -1,6 +1,6 @@
 const path = require("node:path");
 const multer = require("multer");
-const { MAX_PDF_SIZE } = require("./pdf-storage");
+const { MAX_PDF_SIZE } = require("../utils/pdfStorage");
 
 const upload = multer({
   storage: multer.memoryStorage(),

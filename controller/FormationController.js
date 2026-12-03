@@ -1,7 +1,7 @@
-const trainingService = require("./service");
-const Formation = require("./model");
 const { pipeline } = require("node:stream");
-const { createDiagnostics, CLIENT_DISCONNECT } = require("./chat-diagnostics");
+const formationService = require("../services/formationService");
+const Formation = require("../models/Formation");
+const { createDiagnostics, CLIENT_DISCONNECT } = require("../utils/chatDiagnostics");
 
 function toFormationResponse(formation) {
   const result = typeof formation.toObject === "function"
@@ -19,7 +19,7 @@ function toFormationResponse(formation) {
 
 async function createFormation(req, res, next) {
   try {
-    const formation = await trainingService.createFormation(req.body || {});
+    const formation = await formationService.createFormation(req.body || {});
 
     return res.status(201).json({
       success: true,
@@ -102,7 +102,7 @@ async function listFormations(req, res, next) {
       filters.isFree = value === "true";
     }
 
-    const result = await trainingService.listFormations(page, limit, filters);
+    const result = await formationService.listFormations(page, limit, filters);
 
     return res.status(200).json({
       success: true,
@@ -125,7 +125,7 @@ async function getFormationById(req, res, next) {
       });
     }
 
-    const formation = await trainingService.getFormationById(id);
+    const formation = await formationService.getFormationById(id);
 
     if (!formation) {
       return res.status(404).json({
@@ -153,7 +153,7 @@ async function updateFormation(req, res, next) {
       });
     }
 
-    const formation = await trainingService.updateFormation(id, req.body);
+    const formation = await formationService.updateFormation(id, req.body);
 
     if (!formation) {
       return res.status(404).json({
@@ -182,7 +182,7 @@ async function deleteFormation(req, res, next) {
       });
     }
 
-    const formation = await trainingService.deleteFormation(id);
+    const formation = await formationService.deleteFormation(id);
 
     if (!formation) {
       return res.status(404).json({
@@ -205,7 +205,7 @@ async function deleteFormation(req, res, next) {
 
 async function validatePdfFormation(req, res, next) {
   try {
-    await trainingService.requireFormation(req.params.id);
+    await formationService.requireFormation(req.params.id);
     next();
   } catch (error) {
     next(error);
@@ -214,7 +214,7 @@ async function validatePdfFormation(req, res, next) {
 
 async function attachCoursePdf(req, res, next) {
   try {
-    const { formation, replaced } = await trainingService.attachCoursePdf(req.params.id, req.file);
+    const { formation, replaced } = await formationService.attachCoursePdf(req.params.id, req.file);
     return res.status(replaced ? 200 : 201).json({
       success: true,
       message: replaced ? "Course PDF replaced successfully" : "Course PDF attached successfully",
@@ -230,7 +230,7 @@ async function downloadCoursePdf(req, res, next) {
   try {
     // Open before sending headers; unlinking a replaced PDF cannot change this
     // request's file, and a missing file still produces the normal JSON 404.
-    opened = await trainingService.getCoursePdf(req.params.id);
+    opened = await formationService.getCoursePdf(req.params.id);
     const { handle, size, originalName } = opened;
     res.attachment(originalName);
     res.type("application/pdf");
@@ -259,7 +259,7 @@ async function chatWithFormation(req, res, next) {
       error.statusCode = 400;
       throw error;
     }
-    const data = await trainingService.chatWithFormation(req.params.id, req.body, controller.signal, diagnostics);
+    const data = await formationService.chatWithFormation(req.params.id, req.body, controller.signal, diagnostics);
     return res.status(200).json({ success: true, data });
   } catch (error) {
     if (!res.destroyed) next(error);

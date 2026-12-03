@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { MAX_PDF_SIZE, STORAGE_KEY_PATTERN } = require("./pdf-storage");
+const { MAX_PDF_SIZE, STORAGE_KEY_PATTERN } = require("../utils/pdfStorage");
 
 const coursePdfSchema = new mongoose.Schema(
   {

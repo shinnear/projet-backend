@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { describe, mock, test } = require("node:test");
-const { createDiagnostics, safeErrorDetails } = require("../src/modules/trainings/chat-diagnostics");
+const { createDiagnostics, safeErrorDetails } = require("../utils/chatDiagnostics");
 const { tinyPdf, runProbes } = require("../scripts/diagnose-gemini");
 
 describe("sanitized chat diagnostics and sequential probes", () => {

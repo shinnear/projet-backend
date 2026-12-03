@@ -1,5 +1,5 @@
 const { rateLimit, MemoryStore } = require("express-rate-limit");
-const gemini = require("../../config/gemini");
+const gemini = require("../config/gemini");
 
 function createChatRateLimit() {
   let middleware;

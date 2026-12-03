@@ -26,7 +26,7 @@ npm.cmd run dev
 ```
 
 The project remains CommonJS and the development script still uses
-`node --watch src/server.js`. Restart after changing `.env`. The examples assume
+`node --watch server.js`. Restart after changing `.env`. The examples assume
 the existing `PORT=3000` and a reachable MongoDB at your existing `MONGO_URI`.
 
 ## Exact Postman instructions

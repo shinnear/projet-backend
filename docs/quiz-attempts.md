@@ -24,7 +24,7 @@ npm.cmd run dev
 ```
 
 Restart the backend after changing `.env`; the existing script still uses
-`node --watch src/server.js`. The examples below assume `PORT=3000`.
+`node --watch server.js`. The examples below assume `PORT=3000`.
 
 | Setting | Default | Validation |
 | --- | --- | --- |
@@ -137,7 +137,7 @@ Titles and the threshold are snapshots taken for that submission; later edits
 do not change previous attempts. `submittedAt` is a server-generated date
 stored in UTC. Repeated submissions each create a new attempt.
 
-The small resolver in `src/modules/quizzes/learner.js` supplies the fixed
+The resolver in `services/learner.js` supplies the fixed
 server-side identity `demo-learner` / `Apprenant de démonstration` only with
 validated demo configuration. It is the replacement point for future real
 authentication. There is no learner identity fallback when demo mode is off.

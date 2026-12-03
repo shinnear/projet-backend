@@ -1,4 +1,4 @@
-const quizService = require("./service");
+const quizService = require("../services/quizService");
 
 // Explicitly choose the fields returned by the API.
 function toQuizResponse(quiz) {

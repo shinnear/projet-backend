@@ -1,34 +1,11 @@
-require("dotenv").config({ quiet: true });
-
-const express = require("express");
-const cors = require("cors");
-const trainingRoutes = require("./modules/trainings/routes");
-const quizRoutes = require("./modules/quizzes/routes");
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Training backend is running",
-  });
-});
-
-app.use("/api/trainings", trainingRoutes);
-app.use("/api/quizzes", quizRoutes);
-// Handle unknown endpoints.
-app.use((req, res) => {
+function notFound(req, res) {
   res.status(404).json({
     success: false,
     message: "Route not found",
   });
-});
+}
 
-// Central error handler: keep this after the routes.
-app.use((error, req, res, next) => {
+function handleError(error, req, res, next) {
   if (res.headersSent) return next(error);
   if (error.name === "ValidationError") {
     return res.status(400).json({
@@ -60,6 +37,6 @@ app.use((error, req, res, next) => {
     success: false,
     message: "Internal server error",
   });
-});
+}
 
-module.exports = app;
+module.exports = { notFound, handleError };

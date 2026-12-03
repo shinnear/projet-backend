@@ -1,8 +1,8 @@
-const Formation = require("./model");
-const pdfStorage = require("./pdf-storage");
-const chatProvider = require("./chat-provider");
 const { performance } = require("node:perf_hooks");
-const { createDiagnostics, safeErrorDetails } = require("./chat-diagnostics");
+const Formation = require("../models/Formation");
+const pdfStorage = require("../utils/pdfStorage");
+const chatProvider = require("./chatProvider");
+const { createDiagnostics, safeErrorDetails } = require("../utils/chatDiagnostics");
 
 function createError(statusCode, message) {
   const error = new Error(message);

@@ -1,6 +1,6 @@
 const express = require("express");
-const quizController = require("./controller");
-const certificateController = require("./certificate-controller");
+const quizController = require("../controller/QuizController");
+const certificateController = require("../controller/CertificateController");
 
 const router = express.Router();
 

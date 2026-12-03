@@ -4,10 +4,10 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { after, afterEach, before, beforeEach, describe, mock, test } = require("node:test");
-const app = require("../src/app");
-const Formation = require("../src/modules/trainings/model");
-const trainingService = require("../src/modules/trainings/service");
-const pdfStorage = require("../src/modules/trainings/pdf-storage");
+const app = require("../app");
+const Formation = require("../models/Formation");
+const trainingService = require("../services/formationService");
+const pdfStorage = require("../utils/pdfStorage");
 
 const ID = "507f1f77bcf86cd799439011";
 const UNKNOWN_ID = "507f1f77bcf86cd799439012";

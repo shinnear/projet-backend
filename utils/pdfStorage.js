@@ -4,7 +4,7 @@ const { randomUUID } = require("node:crypto");
 
 const MAX_PDF_SIZE = 10 * 1024 * 1024;
 const STORAGE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.pdf$/;
-const directory = path.resolve(__dirname, "../../../uploads/formations");
+const directory = path.resolve(__dirname, "../uploads/formations");
 
 function createError(statusCode, message) {
   const error = new Error(message);

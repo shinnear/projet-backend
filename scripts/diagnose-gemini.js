@@ -1,6 +1,7 @@
 const { performance } = require("node:perf_hooks");
 const { createHash } = require("node:crypto");
-const { createDiagnostics, safeErrorDetails } = require("../src/modules/trainings/chat-diagnostics");
+const loadEnv = require("../config/env");
+const { createDiagnostics, safeErrorDetails } = require("../utils/chatDiagnostics");
 
 function tinyPdf() {
   const stream = "BT /F1 12 Tf 50 740 Td (Diagnostic code: WIND42.) Tj ET\n";
@@ -53,7 +54,7 @@ async function runProbes({ textProbe, pdfProbe, courseProbe, report }) {
 async function connectivityChecks(report) {
   const dns = require("node:dns/promises");
   const tls = require("node:tls");
-  const gemini = require("../src/config/gemini");
+  const gemini = require("../config/gemini");
   const checks = [
     ["dns", async () => {
       let timer;
@@ -104,13 +105,12 @@ async function main(args = process.argv.slice(2)) {
     process.exitCode = 1;
     return;
   }
-  // Use the application's quiet dotenv loading; never copy or display its values.
-  require("../src/app");
-  const gemini = require("../src/config/gemini");
-  const provider = require("../src/modules/trainings/chat-provider");
-  const service = require("../src/modules/trainings/service");
-  const storage = require("../src/modules/trainings/pdf-storage");
-  const Formation = require("../src/modules/trainings/model");
+  loadEnv();
+  const gemini = require("../config/gemini");
+  const provider = require("../services/chatProvider");
+  const service = require("../services/formationService");
+  const storage = require("../utils/pdfStorage");
+  const Formation = require("../models/Formation");
   const mongoose = require("mongoose");
   const settings = gemini.getConfig();
   report({ sdkVersion: "3.2.0", model: settings.model, endpoint: "https://generativelanguage.googleapis.com/v1beta", timeoutMs: settings.timeoutMs, attempts: 1 });
