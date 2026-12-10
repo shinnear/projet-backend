@@ -1,16 +1,16 @@
 const Domaine = require('../models/Domaine');
 
 const DEFAULT_DOMAINES = [
-  { nom: 'Développement Web', description: 'Applications et sites web', icone: '🌐' },
-  { nom: 'Développement Mobile', description: 'Applications iOS et Android', icone: '📱' },
-  { nom: 'Data Science', description: 'Analyse de données et machine learning', icone: '📊' },
-  { nom: 'DevOps', description: 'CI/CD, infrastructure et déploiement', icone: '⚙️' },
-  { nom: 'Design UI/UX', description: 'Design d\'interfaces et expérience utilisateur', icone: '🎨' },
-  { nom: 'Marketing Digital', description: 'SEO, réseaux sociaux et campagnes digitales', icone: '📣' },
-  { nom: 'Finance', description: 'Comptabilité, analyse financière et investissement', icone: '💰' },
-  { nom: 'Intelligence Artificielle', description: 'IA, NLP et vision par ordinateur', icone: '🤖' },
-  { nom: 'Cybersécurité', description: 'Sécurité des systèmes et réseaux', icone: '🔒' },
-  { nom: 'Blockchain', description: 'Technologies décentralisées et smart contracts', icone: '🔗' },
+  { nom: 'D├®veloppement Web', description: 'Applications et sites web', icone: '­ƒîÉ' },
+  { nom: 'D├®veloppement Mobile', description: 'Applications iOS et Android', icone: '­ƒô▒' },
+  { nom: 'Data Science', description: 'Analyse de donn├®es et machine learning', icone: '­ƒôè' },
+  { nom: 'DevOps', description: 'CI/CD, infrastructure et d├®ploiement', icone: 'ÔÜÖ´©Å' },
+  { nom: 'Design UI/UX', description: 'Design d\'interfaces et exp├®rience utilisateur', icone: '­ƒÄ¿' },
+  { nom: 'Marketing Digital', description: 'SEO, r├®seaux sociaux et campagnes digitales', icone: '­ƒôú' },
+  { nom: 'Finance', description: 'Comptabilit├®, analyse financi├¿re et investissement', icone: '­ƒÆ░' },
+  { nom: 'Intelligence Artificielle', description: 'IA, NLP et vision par ordinateur', icone: '­ƒñû' },
+  { nom: 'Cybers├®curit├®', description: 'S├®curit├® des syst├¿mes et r├®seaux', icone: '­ƒöÆ' },
+  { nom: 'Blockchain', description: 'Technologies d├®centralis├®es et smart contracts', icone: '­ƒöù' },
 ];
 
 /**

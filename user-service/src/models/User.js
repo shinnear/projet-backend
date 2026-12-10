@@ -25,11 +25,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Le mot de passe est requis'],
       minlength: [6, 'Le mot de passe doit comporter au moins 6 caractères'],
-      select: false, // never returned in queries by default
+      select: false,
     },
     role: {
       type: String,
-      enum: ['candidat', 'recruteur', 'formateur'],
+      enum: ['candidat', 'recruteur', 'formateur', 'superadmin'],
       default: 'candidat',
     },
     avatar: {
@@ -44,9 +44,23 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    // ── Mot de passe oublié ──────────────────────────────────────────
+    resetPasswordToken: {
+      type: String,
+      select: false,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      select: false,
+    },
   },
   { timestamps: true, versionKey: false }
 );
+
+// Indexes for search/filter performance
+userSchema.index({ role: 1 });
+userSchema.index({ isActive: 1 });
+userSchema.index({ nom: 'text', prenom: 'text', email: 'text' }); // full-text search
 
 // Hash password before saving
 userSchema.pre('save', async function (next) {

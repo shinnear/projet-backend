@@ -50,7 +50,7 @@ const registerRoutes = (app) => {
   // ── User Service ──────────────────────────────────────────────────
   app.use('/', makeProxy(
     USER_SERVICE_URL,
-    ['/api/auth', '/api/users', '/api/avis'],
+    ['/api/auth', '/api/users', '/api/avis', '/api/backoffice'],
     'user-service'
   ));
 

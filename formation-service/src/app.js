@@ -1,34 +1,31 @@
-const express = require('express');
-const cors = require('cors');
-const morgan = require('morgan');
-
-const formationRoutes = require('./routes/formationRoutes');
-const quizzRoutes = require('./routes/quizzRoutes');
+const express = require("express");
+const cors = require("cors");
+const formationRoutes = require("./routes/formationRoutes");
+const quizRoutes = require("./routes/quizRoutes");
+const { notFound, handleError } = require("./middleware/requestErrors");
 
 const app = express();
 
 app.use(cors());
-app.use(morgan('dev'));
 app.use(express.json());
 
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'formation-service' });
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Training backend is running",
+  });
 });
 
-// Routes
-app.use('/', formationRoutes);
-app.use('/', quizzRoutes);
-
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ message: 'Route not found' });
+// Consul-compatible health endpoint
+app.get("/health", (req, res) => {
+  const ok = require("mongoose").connection.readyState === 1;
+  res.status(ok ? 200 : 503).json({ status: ok ? "UP" : "DOWN" });
 });
 
-// Global error handler
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
-});
+app.use("/api/trainings", formationRoutes);
+app.use("/api/quizzes", quizRoutes);
+
+app.use(notFound);
+app.use(handleError);
 
 module.exports = app;

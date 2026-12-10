@@ -1,41 +1,56 @@
 require('dotenv').config();
 const express = require('express');
-const cors = require('cors');
-const morgan = require('morgan');
+const cors    = require('cors');
+const morgan  = require('morgan');
 
 const authMiddleware = require('./middleware/auth');
-const registerRoutes = require('./routes/index');
+const proxyRouter    = require('./routes/proxy');
+const { register }   = require('./config/consul');
 
-const app = express();
+const app  = express();
 const PORT = process.env.PORT || 3000;
 
-// ── Global Middleware ───────────────────────────────────────────────
-app.use(cors());
+// ── 1. Logger ────────────────────────────────────────────────────────
 app.use(morgan('dev'));
+app.use(cors());
 
-// Gateway health check (no auth required)
+// ── 2. Gateway health (public, no auth, no proxy) ───────────────────
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'api-gateway' });
+  res.json({ status: 'UP', service: 'api-gateway' });
 });
 
-// JWT authentication (runs before proxying)
+// ── 3. JWT validation ────────────────────────────────────────────────
+// Verifies Bearer token, injects x-user-id / x-user-role for services.
+// Public routes (register, login, forgot/reset password) bypass this.
 app.use(authMiddleware);
 
-// ── Proxy Routes ────────────────────────────────────────────────────
-registerRoutes(app);
+// ── 4. Dynamic Consul proxy ──────────────────────────────────────────
+// Each request resolves a healthy service instance from Consul at runtime.
+// Body parsing is intentionally NOT added before the proxy — parsing the
+// stream here would prevent http-proxy-middleware from forwarding the body.
+// fixRequestBody in proxy.js re-attaches it when needed.
+app.use('/', proxyRouter);
 
-// ── 404 Fallback ────────────────────────────────────────────────────
+// ── 5. 404 fallback ──────────────────────────────────────────────────
 app.use((req, res) => {
-  res.status(404).json({ message: `Route ${req.method} ${req.path} introuvable` });
+  res.status(404).json({ error: `Route ${req.method} ${req.path} introuvable` });
+});
+
+// ── 6. Error handler (Consul discovery failures → 503) ───────────────
+// Catches errors thrown by resolve() when no healthy instance exists.
+// Network-level proxy errors are handled inline in proxy.js (→ 502).
+app.use((err, req, res, next) => {
+  const isNoInstance = err.message && err.message.startsWith('No healthy instance');
+  const status = isNoInstance ? 503 : 502;
+  console.error('[gateway]', err.message);
+  if (!res.headersSent) {
+    res.status(status).json({ error: err.message });
+  }
 });
 
 // ── Start ────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`[api-gateway] Running on port ${PORT}`);
-  console.log('[api-gateway] Services:');
-  console.log('  → user-service:        ', process.env.USER_SERVICE_URL);
-  console.log('  → offre-service:       ', process.env.OFFRE_SERVICE_URL);
-  console.log('  → formation-service:   ', process.env.FORMATION_SERVICE_URL);
-  console.log('  → microprojet-service: ', process.env.MICROPROJET_SERVICE_URL);
-  console.log('  → candidature-service: ', process.env.CANDIDATURE_SERVICE_URL);
+  console.log(`[api-gateway] Consul host: ${process.env.CONSUL_HOST || 'consul'}:${process.env.CONSUL_PORT || 8500}`);
+  await register('api-gateway', PORT);
 });

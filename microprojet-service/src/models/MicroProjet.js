@@ -13,7 +13,7 @@ const microProjetSchema = new mongoose.Schema(
     },
     proprietaireId: {
       type: String, // userId from user-service
-      required: [true, 'Le propriétaire est requis'],
+      required: [true, 'Le propri├®taire est requis'],
     },
     domaineId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -26,11 +26,11 @@ const microProjetSchema = new mongoose.Schema(
     },
     budget: {
       type: Number,
-      min: [0, 'Le budget ne peut pas être négatif'],
+      min: [0, 'Le budget ne peut pas ├¬tre n├®gatif'],
     },
     statut: {
       type: String,
-      enum: ['ouvert', 'en_cours', 'terminé'],
+      enum: ['ouvert', 'en_cours', 'termin├®'],
       default: 'ouvert',
     },
     participants: {

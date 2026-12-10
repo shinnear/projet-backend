@@ -1,16 +1,18 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const app = require('./app');
+const { register } = require('./config/consul');
 
-const PORT = process.env.PORT || 3001;
+const PORT     = process.env.PORT     || 3001;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/users_db';
 
 mongoose
   .connect(MONGO_URI)
   .then(() => {
     console.log('[user-service] Connected to MongoDB:', MONGO_URI);
-    app.listen(PORT, () => {
+    app.listen(PORT, async () => {
       console.log(`[user-service] Running on port ${PORT}`);
+      await register('user-service', PORT);
     });
   })
   .catch((err) => {

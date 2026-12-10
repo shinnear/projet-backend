@@ -17,7 +17,7 @@ const verifyUser = async (userId) => {
   return response.data;
 };
 
-// ─── CRUD ───────────────────────────────────────────────────────────
+// ÔöÇÔöÇÔöÇ CRUD ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 
 /**
  * POST /microprojets
@@ -29,18 +29,18 @@ const createMicroProjet = async (req, res) => {
     try {
       await verifyUser(req.user.id);
     } catch {
-      return res.status(404).json({ message: 'Propriétaire introuvable dans user-service' });
+      return res.status(404).json({ message: 'Propri├®taire introuvable dans user-service' });
     }
 
     // Verify domaine exists
     const domaine = await Domaine.findById(req.body.domaineId);
     if (!domaine) {
-      return res.status(404).json({ message: 'Domaine non trouvé' });
+      return res.status(404).json({ message: 'Domaine non trouv├®' });
     }
 
     const projet = await MicroProjet.create({ ...req.body, proprietaireId: req.user.id });
     const populated = await projet.populate('domaineId', 'nom icone');
-    res.status(201).json({ message: 'MicroProjet créé avec succès', projet: populated });
+    res.status(201).json({ message: 'MicroProjet cr├®├® avec succ├¿s', projet: populated });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -84,7 +84,7 @@ const getMicroProjets = async (req, res) => {
 const getMicroProjetById = async (req, res) => {
   try {
     const projet = await MicroProjet.findById(req.params.id).populate('domaineId', 'nom icone description');
-    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouvé' });
+    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouv├®' });
     res.json(projet);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -98,7 +98,7 @@ const getMicroProjetById = async (req, res) => {
 const updateMicroProjet = async (req, res) => {
   try {
     const projet = await MicroProjet.findById(req.params.id);
-    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouvé' });
+    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouv├®' });
 
     if (projet.proprietaireId !== req.user.id) {
       return res.status(403).json({ message: 'Vous ne pouvez modifier que vos propres microprojets' });
@@ -109,7 +109,7 @@ const updateMicroProjet = async (req, res) => {
       runValidators: true,
     }).populate('domaineId', 'nom icone');
 
-    res.json({ message: 'MicroProjet mis à jour', projet: updated });
+    res.json({ message: 'MicroProjet mis ├á jour', projet: updated });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -122,20 +122,20 @@ const updateMicroProjet = async (req, res) => {
 const deleteMicroProjet = async (req, res) => {
   try {
     const projet = await MicroProjet.findById(req.params.id);
-    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouvé' });
+    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouv├®' });
 
     if (projet.proprietaireId !== req.user.id) {
       return res.status(403).json({ message: 'Vous ne pouvez supprimer que vos propres microprojets' });
     }
 
     await projet.deleteOne();
-    res.json({ message: 'MicroProjet supprimé avec succès' });
+    res.json({ message: 'MicroProjet supprim├® avec succ├¿s' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
 
-// ─── Participation ───────────────────────────────────────────────────
+// ÔöÇÔöÇÔöÇ Participation ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 
 /**
  * POST /microprojets/:id/rejoindre
@@ -148,7 +148,7 @@ const deleteMicroProjet = async (req, res) => {
 const rejoindre = async (req, res) => {
   try {
     const projet = await MicroProjet.findById(req.params.id);
-    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouvé' });
+    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouv├®' });
 
     if (projet.statut !== 'ouvert') {
       return res.status(400).json({
@@ -159,11 +159,11 @@ const rejoindre = async (req, res) => {
     const userId = req.user.id;
 
     if (projet.proprietaireId === userId) {
-      return res.status(400).json({ message: 'Le propriétaire ne peut pas rejoindre son propre projet' });
+      return res.status(400).json({ message: 'Le propri├®taire ne peut pas rejoindre son propre projet' });
     }
 
     if (projet.participants.includes(userId)) {
-      return res.status(409).json({ message: 'Vous participez déjà à ce projet' });
+      return res.status(409).json({ message: 'Vous participez d├®j├á ├á ce projet' });
     }
 
     // Verify user exists in user-service
@@ -177,7 +177,7 @@ const rejoindre = async (req, res) => {
     await projet.save();
 
     res.json({
-      message: 'Vous avez rejoint le projet avec succès',
+      message: 'Vous avez rejoint le projet avec succ├¿s',
       projetId: projet._id,
       titre: projet.titre,
       participantsCount: projet.participants.length,
@@ -194,19 +194,19 @@ const rejoindre = async (req, res) => {
 const quitter = async (req, res) => {
   try {
     const projet = await MicroProjet.findById(req.params.id);
-    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouvé' });
+    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouv├®' });
 
     const userId = req.user.id;
 
     if (!projet.participants.includes(userId)) {
-      return res.status(400).json({ message: "Vous ne participez pas à ce projet" });
+      return res.status(400).json({ message: "Vous ne participez pas ├á ce projet" });
     }
 
     projet.participants = projet.participants.filter((id) => id !== userId);
     await projet.save();
 
     res.json({
-      message: 'Vous avez quitté le projet',
+      message: 'Vous avez quitt├® le projet',
       projetId: projet._id,
       participantsCount: projet.participants.length,
     });
@@ -222,7 +222,7 @@ const quitter = async (req, res) => {
 const getParticipants = async (req, res) => {
   try {
     const projet = await MicroProjet.findById(req.params.id).select('titre participants proprietaireId');
-    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouvé' });
+    if (!projet) return res.status(404).json({ message: 'MicroProjet non trouv├®' });
 
     res.json({
       projetId: projet._id,

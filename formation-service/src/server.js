@@ -1,19 +1,23 @@
-require('dotenv').config();
-const mongoose = require('mongoose');
+const loadEnv = require('./config/env');
+loadEnv();
+
 const app = require('./app');
+const connectDB = require('./config/db');
+const { register } = require('./config/consul');
 
 const PORT = process.env.PORT || 3003;
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/formations_db';
 
-mongoose
-  .connect(MONGO_URI)
-  .then(() => {
-    console.log('[formation-service] Connected to MongoDB:', MONGO_URI);
-    app.listen(PORT, () => {
+async function startServer() {
+  try {
+    await connectDB();
+    app.listen(PORT, async () => {
       console.log(`[formation-service] Running on port ${PORT}`);
+      await register('formation-service', PORT);
     });
-  })
-  .catch((err) => {
-    console.error('[formation-service] MongoDB connection error:', err.message);
+  } catch (error) {
+    console.error('[formation-service] Startup failed:', error.message);
     process.exit(1);
-  });
+  }
+}
+
+startServer();

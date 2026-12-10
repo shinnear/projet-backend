@@ -2,8 +2,8 @@
  * Auth middleware for offre-service.
  *
  * The API Gateway already verified the JWT and injected:
- *   x-user-id   → authenticated user's ID
- *   x-user-role → authenticated user's role
+ *   x-user-id   ÔåÆ authenticated user's ID
+ *   x-user-role ÔåÆ authenticated user's role
  *
  * This middleware reads those headers and attaches req.user.
  * For direct calls (testing without gateway), falls back to JWT verification.
@@ -32,7 +32,7 @@ const authMiddleware = (req, res, next) => {
     req.user = { id: decoded.id, role: decoded.role };
     next();
   } catch {
-    return res.status(401).json({ message: 'Token invalide ou expiré' });
+    return res.status(401).json({ message: 'Token invalide ou expir├®' });
   }
 };
 
@@ -42,7 +42,7 @@ const authMiddleware = (req, res, next) => {
 const serviceAuthMiddleware = (req, res, next) => {
   const token = req.headers['x-service-token'];
   if (!token || token !== process.env.SERVICE_TOKEN) {
-    return res.status(403).json({ message: 'Accès interne refusé' });
+    return res.status(403).json({ message: 'Acc├¿s interne refus├®' });
   }
   next();
 };
@@ -52,7 +52,7 @@ const serviceAuthMiddleware = (req, res, next) => {
  */
 const authorize = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.role)) {
-    return res.status(403).json({ message: 'Accès refusé : rôle insuffisant' });
+    return res.status(403).json({ message: 'Acc├¿s refus├® : r├┤le insuffisant' });
   }
   next();
 };

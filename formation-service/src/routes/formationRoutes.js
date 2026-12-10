@@ -1,29 +1,24 @@
-const express = require('express');
+const express = require("express");
+const formationController = require("../controller/FormationController");
+const uploadCoursePdf = require("../middleware/pdfUpload");
+const createChatRateLimit = require("../middleware/chatRateLimit");
+
 const router = express.Router();
-const {
-  createFormation,
-  getFormations,
-  getFormationById,
-  updateFormation,
-  deleteFormation,
-  inscrire,
-  desinscrire,
-  getInscrits,
-} = require('../controllers/formationController');
-const { authMiddleware, authorize } = require('../middleware/auth');
 
-// Anyone authenticated can browse formations
-router.get('/formations', authMiddleware, getFormations);
-router.get('/formations/:id', authMiddleware, getFormationById);
-router.get('/formations/:id/inscrits', authMiddleware, getInscrits);
+router.get("/", formationController.listFormations);
+router.post("/:id/chat", createChatRateLimit(), formationController.chatWithFormation);
+router.get("/:id/pdf", formationController.downloadCoursePdf);
+router.post(
+  "/:id/pdf",
+  formationController.validatePdfFormation,
+  uploadCoursePdf,
+  formationController.attachCoursePdf
+);
+router.get("/:id", formationController.getFormationById);
 
-// Formateur only — create, update, delete
-router.post('/formations', authMiddleware, authorize('formateur'), createFormation);
-router.put('/formations/:id', authMiddleware, authorize('formateur'), updateFormation);
-router.delete('/formations/:id', authMiddleware, authorize('formateur'), deleteFormation);
-
-// Inscription — any authenticated user
-router.post('/formations/:id/inscrire', authMiddleware, inscrire);
-router.post('/formations/:id/desinscrire', authMiddleware, desinscrire);
+// Temporary local testing route; JWT authorization comes next.
+router.post("/", formationController.createFormation);
+router.put("/:id", formationController.updateFormation);
+router.delete("/:id", formationController.deleteFormation);
 
 module.exports = router;

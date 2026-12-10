@@ -35,7 +35,7 @@ const offreSchema = new mongoose.Schema(
     },
     salaire: {
       type: Number,
-      min: [0, 'Le salaire ne peut pas être négatif'],
+      min: [0, 'Le salaire ne peut pas ├¬tre n├®gatif'],
     },
     datePublication: {
       type: Date,
@@ -46,7 +46,7 @@ const offreSchema = new mongoose.Schema(
     },
     statut: {
       type: String,
-      enum: ['active', 'fermée'],
+      enum: ['active', 'ferm├®e'],
       default: 'active',
     },
   },
@@ -58,5 +58,8 @@ offreSchema.index({ statut: 1 });
 offreSchema.index({ domaine: 1 });
 offreSchema.index({ recruteurId: 1 });
 offreSchema.index({ typeContrat: 1 });
-
+offreSchema.index({ localisation: 1 });
+offreSchema.index({ salaire: 1 });
+offreSchema.index({ dateLimite: 1, statut: 1 });
+offreSchema.index({ datePublication: -1 });
 module.exports = mongoose.model('Offre', offreSchema);

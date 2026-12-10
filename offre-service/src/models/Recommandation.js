@@ -24,7 +24,7 @@ const recommandationSchema = new mongoose.Schema(
       required: true,
     },
     raisonRecommandation: {
-      type: String, // human-readable explanation e.g. "Compétences: JavaScript, Node.js"
+      type: String, // human-readable explanation e.g. "Comp├®tences: JavaScript, Node.js"
     },
     competencesCorrespondantes: {
       type: [String], // which competences matched

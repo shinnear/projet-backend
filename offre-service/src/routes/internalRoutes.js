@@ -12,7 +12,7 @@ router.get('/internal/offres/:id', serviceAuthMiddleware, async (req, res) => {
   try {
     const offre = await Offre.findById(req.params.id);
     if (!offre) {
-      return res.status(404).json({ message: 'Offre non trouvée' });
+      return res.status(404).json({ message: 'Offre non trouv├®e' });
     }
     res.json(offre);
   } catch (err) {

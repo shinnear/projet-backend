@@ -1,8 +1,8 @@
-{
+﻿{
   "info": {
-    "name": "Microservices Backend — Full Journey",
+    "name": "Microservices Backend â€” Full Journey",
     "_postman_id": "microservices-backend-collection",
-    "description": "End-to-end Postman collection covering all 5 microservices through the API Gateway.\n\nFlow:\n1. Register candidat + recruteur + formateur\n2. Login each → save tokens\n3. Offres → CRUD\n4. Recommandations\n5. Formations → CRUD + inscription\n6. Quizz → create + submit\n7. Domaines\n8. MicroProjets → create + rejoindre\n9. CV → create\n10. Candidatures → submit + update statut",
+    "description": "End-to-end Postman collection covering all 5 microservices through the API Gateway.\n\nFlow:\n1. Register candidat + recruteur + formateur\n2. Login each â†’ save tokens\n3. Offres â†’ CRUD\n4. Recommandations\n5. Formations â†’ CRUD + inscription\n6. Quizz â†’ create + submit\n7. Domaines\n8. MicroProjets â†’ create + rejoindre\n9. CV â†’ create\n10. Candidatures â†’ submit + update statut",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -20,12 +20,15 @@
     { "key": "projetId",       "value": "",                       "type": "string" },
     { "key": "cvId",           "value": "",                       "type": "string" },
     { "key": "candidatureId",  "value": "",                       "type": "string" },
-    { "key": "avisId",         "value": "",                       "type": "string" }
+    { "key": "avisId",         "value": "",                       "type": "string" },
+    { "key": "resetToken",      "value": "",                       "type": "string" },
+    { "key": "tokenSuperadmin", "value": "",                       "type": "string" },
+    { "key": "superadminId",    "value": "",                       "type": "string" }
   ],
   "item": [
 
     {
-      "name": "00 — Health Checks",
+      "name": "00 â€” Health Checks",
       "item": [
         {
           "name": "Gateway Health",
@@ -42,7 +45,7 @@
     },
 
     {
-      "name": "01 — Auth: Register",
+      "name": "01 â€” Auth: Register",
       "item": [
         {
           "name": "Register Candidat",
@@ -117,7 +120,7 @@
     },
 
     {
-      "name": "02 — Auth: Login",
+      "name": "02 â€” Auth: Login",
       "item": [
         {
           "name": "Login Candidat",
@@ -190,7 +193,7 @@
           }]
         },
         {
-          "name": "Login sans token → 401",
+          "name": "Login sans token â†’ 401",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/users/{{candidatId}}"
@@ -204,703 +207,720 @@
     },
 
     {
-      "name": "03 — Users",
+      "name": "03 — Users: CRUD complet",
       "item": [
         {
-          "name": "Get Candidat by ID",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/users/{{candidatId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Get user 200', () => pm.response.to.have.status(200));",
-                "pm.test('Password not exposed', () => pm.expect(pm.response.json()).to.not.have.property('password'));"
-              ]
-            }
-          }]
+          "name": "GET tous les utilisateurs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Has pagination', () => { pm.expect(r).to.have.property('total'); pm.expect(r).to.have.property('pages'); pm.expect(r).to.have.property('users'); });"] } }]
         },
         {
-          "name": "Update Candidat competences",
-          "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/api/users/{{candidatId}}",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"competences\": [\"JavaScript\", \"Node.js\", \"MongoDB\", \"React\", \"Docker\"]\n}"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Update user 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "name": "GET utilisateur par ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{candidatId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Password non exposé', () => pm.expect(pm.response.json()).to.not.have.property('password'));", "pm.test('ID correct', () => pm.expect(pm.response.json()._id).to.equal(pm.collectionVariables.get('candidatId')));"] } }]
         },
         {
-          "name": "Create Avis",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/avis",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"cibleId\": \"{{candidatId}}\",\n  \"note\": 4,\n  \"commentaire\": \"Très bon profil technique\"\n}"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "pm.test('Avis created 201', () => pm.response.to.have.status(201));",
-                "if (res.avis?._id) pm.collectionVariables.set('avisId', res.avis._id);"
-              ]
-            }
-          }]
+          "name": "GET utilisateur inexistant → 404",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/000000000000000000000000", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }]
         },
         {
-          "name": "Get Avis for Candidat",
+          "name": "GET sans token → 401",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{candidatId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 sans token', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "PUT mettre à jour profil (nom + compétences)",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/avis/user/{{candidatId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "PUT", "url": "{{baseUrl}}/api/users/{{candidatId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Dupont\",\n  \"prenom\": \"Alice Modifiée\",\n  \"competences\": [\"JavaScript\", \"Node.js\", \"MongoDB\", \"React\", \"Docker\"]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get avis 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Profil mis à jour', () => pm.response.to.have.status(200));", "pm.test('Prénom mis à jour', () => pm.expect(pm.response.json().user.prenom).to.equal('Alice Modifiée'));"] } }]
+        },
+        {
+          "name": "PUT email ignoré (champ protégé)",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/users/{{candidatId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"hacker@evil.com\",\n  \"nom\": \"Dupont\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Email non modifié', () => pm.expect(pm.response.json().user.email).to.not.equal('hacker@evil.com'));"] } }]
+        },
+        {
+          "name": "PUT modifier profil d'un autre → 403",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/users/{{recruteurId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Hacker\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Accès refusé', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "DELETE soft-delete son propre compte",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{formateurId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenFormateur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Compte désactivé', () => pm.response.to.have.status(200));", "pm.test('Message correct', () => pm.expect(pm.response.json().message).to.include('désactivé'));"] } }]
+        },
+        {
+          "name": "LOGIN compte désactivé → 403",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"claire.leclerc@example.com\",\n  \"password\": \"password123\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Compte désactivé', () => pm.response.to.have.status(403));", "pm.test('Message désactivé', () => pm.expect(pm.response.json().message).to.include('désactivé'));"] } }]
+        },
+        {
+          "name": "DELETE supprimer compte d'un autre → 403",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{recruteurId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Accès refusé', () => pm.response.to.have.status(403));"] } }]
         }
       ]
     },
 
     {
-      "name": "04 — Offres",
+      "name": "04 — Avis: CRUD complet",
       "item": [
         {
-          "name": "Create Offre",
+          "name": "POST créer un avis (recruteur → candidat)",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/offres",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"titre\": \"Développeur Node.js Senior\",\n  \"description\": \"Rejoignez notre équipe pour développer des APIs REST à haute disponibilité.\",\n  \"domaine\": \"Développement Web\",\n  \"competencesRequises\": [\"JavaScript\", \"Node.js\", \"MongoDB\", \"Docker\"],\n  \"typeContrat\": \"CDI\",\n  \"localisation\": \"Paris, France\",\n  \"salaire\": 55000,\n  \"dateLimite\": \"2027-06-30T00:00:00.000Z\"\n}"
-            }
+            "method": "POST", "url": "{{baseUrl}}/api/avis",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"cibleId\": \"{{candidatId}}\",\n  \"note\": 5,\n  \"commentaire\": \"Excellent profil, très sérieux et compétent.\"\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "pm.test('Offre created 201', () => pm.response.to.have.status(201));",
-                "if (res.offre?._id) pm.collectionVariables.set('offreId', res.offre._id);"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 Avis créé', () => pm.response.to.have.status(201));", "pm.test('Note correcte', () => pm.expect(r.avis.note).to.equal(5));", "if (r.avis?._id) pm.collectionVariables.set('avisId', r.avis._id);"] } }]
         },
         {
-          "name": "Get All Offres",
+          "name": "POST avis sur soi-même → 400",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/offres",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "POST", "url": "{{baseUrl}}/api/avis",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"cibleId\": \"{{recruteurId}}\",\n  \"note\": 5\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get offres 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 Auto-évaluation bloquée', () => pm.response.to.have.status(400));"] } }]
         },
         {
-          "name": "Get Offre by ID",
+          "name": "POST avis dupliqué → 409",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/offres/{{offreId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "POST", "url": "{{baseUrl}}/api/avis",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"cibleId\": \"{{candidatId}}\",\n  \"note\": 3,\n  \"commentaire\": \"Deuxième tentative\"\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get offre 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409 Avis dupliqué', () => pm.response.to.have.status(409));"] } }]
         },
         {
-          "name": "Update Offre",
-          "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/api/offres/{{offreId}}",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"salaire\": 60000,\n  \"localisation\": \"Paris ou Remote\"\n}"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Update offre 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "name": "GET tous les avis d'un utilisateur",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/avis/user/{{candidatId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Contient total', () => pm.expect(r).to.have.property('total'));", "pm.test('Contient moyenne', () => pm.expect(r).to.have.property('moyenne'));", "pm.test('Auteur populé', () => pm.expect(r.avis[0].auteurId).to.have.property('nom'));"] } }]
         },
         {
-          "name": "Candidat cannot create offre → 403",
+          "name": "GET avis par ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/avis/{{avisId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('auteurId populé', () => pm.expect(pm.response.json().auteurId).to.have.property('nom'));", "pm.test('cibleId populé', () => pm.expect(pm.response.json().cibleId).to.have.property('nom'));"] } }]
+        },
+        {
+          "name": "GET avis inexistant → 404",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/avis/000000000000000000000000", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }]
+        },
+        {
+          "name": "PUT modifier son avis (auteur)",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/offres",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{ \"titre\": \"Test\", \"typeContrat\": \"CDI\" }"
-            }
+            "method": "PUT", "url": "{{baseUrl}}/api/avis/{{avisId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"note\": 4,\n  \"commentaire\": \"Très bon profil, quelques axes d'amélioration.\"\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Candidat blocked 403', () => pm.response.to.have.status(403));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Avis mis à jour', () => pm.response.to.have.status(200));", "pm.test('Note = 4', () => pm.expect(pm.response.json().avis.note).to.equal(4));"] } }]
+        },
+        {
+          "name": "PUT modifier avis d'un autre → 403",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/avis/{{avisId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"note\": 1\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Accès refusé', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "DELETE supprimer avis (auteur)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/avis/{{avisId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Avis supprimé', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "DELETE avis déjà supprimé → 404",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/avis/{{avisId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('404 Déjà supprimé', () => pm.response.to.have.status(404));"] } }]
         }
       ]
     },
 
     {
-      "name": "05 — Recommandations",
+      "name": "05 — Mot de passe: forgot / reset / change",
       "item": [
         {
-          "name": "Generate Recommandations",
+          "name": "POST forgot-password (email existant)",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/recommandations/generate/{{offreId}}",
+            "method": "POST", "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice.dupont@example.com\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Message générique', () => pm.expect(pm.response.json().message).to.be.a('string'));"] } }]
+        },
+        {
+          "name": "POST forgot-password (email inexistant) → 200 même réponse",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"inexistant@test.com\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 même réponse (anti-énumération)', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "POST reset-password (token invalide) → 400",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"tokeninvalide123\",\n  \"newPassword\": \"newpassword123\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 Token invalide', () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "POST reset-password (mot de passe trop court) → 400",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"abc\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 Mot de passe trop court', () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "PUT change-password (sans token) → 401",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/auth/change-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"password123\",\n  \"newPassword\": \"newpassword123\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 Non authentifié', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "PUT change-password (mauvais mot de passe actuel) → 401",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/auth/change-password",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"wrongpassword\",\n  \"newPassword\": \"newpassword123\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 Mauvais mot de passe', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "PUT change-password (succès)",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/auth/change-password",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"password123\",\n  \"newPassword\": \"newpassword456\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Mot de passe modifié', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "LOGIN avec nouveau mot de passe",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice.dupont@example.com\",\n  \"password\": \"newpassword456\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Nouveau mdp fonctionne', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "if (r.token) pm.collectionVariables.set('tokenCandidat', r.token);"] } }]
+        },
+        {
+          "name": "LOGIN avec ancien mot de passe → 401",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice.dupont@example.com\",\n  \"password\": \"password123\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 Ancien mdp invalide', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "PUT remettre l'ancien mot de passe",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/auth/change-password",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"newpassword456\",\n  \"newPassword\": \"password123\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Mot de passe remis', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+
+    {
+      "name": "06 — Pagination / Recherche / Filtre",
+      "item": [
+        {
+          "name": "GET users page 1 limit 2",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/users?page=1&limit=2", "host": ["{{baseUrl}}"], "path": ["api","users"], "query": [{"key":"page","value":"1"},{"key":"limit","value":"2"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Max 2 résultats', () => pm.expect(r.users.length).to.be.at.most(2));", "pm.test('Pagination présente', () => { pm.expect(r.total).to.be.a('number'); pm.expect(r.pages).to.be.a('number'); });"] } }]
+        },
+        {
+          "name": "GET users search par nom",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/users?search=alice", "host": ["{{baseUrl}}"], "path": ["api","users"], "query": [{"key":"search","value":"alice"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Résultats contiennent alice', () => { pm.response.json().users.forEach(u => { const full = (u.nom+u.prenom+u.email).toLowerCase(); pm.expect(full).to.include('alice'); }); });"] } }]
+        },
+        {
+          "name": "GET users filtre role=recruteur",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/users?role=recruteur", "host": ["{{baseUrl}}"], "path": ["api","users"], "query": [{"key":"role","value":"recruteur"}] },
             "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }]
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Recommandations generated 200', () => pm.response.to.have.status(200));",
-                "const res = pm.response.json();",
-                "pm.test('Has recommandations array', () => pm.expect(res.recommandations).to.be.an('array'));",
-                "pm.test('Sorted by score desc', () => {",
-                "  const scores = res.recommandations.map(r => r.score);",
-                "  for (let i = 0; i < scores.length - 1; i++) {",
-                "    pm.expect(scores[i]).to.be.at.least(scores[i + 1]);",
-                "  }",
-                "});"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Tous recruteurs', () => pm.response.json().users.forEach(u => pm.expect(u.role).to.equal('recruteur')));"] } }]
         },
         {
-          "name": "Get Recommandations for Offre",
+          "name": "GET users tri nom asc",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/recommandations/offre/{{offreId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }]
+            "url": { "raw": "{{baseUrl}}/api/users?sortBy=nom&sortOrder=asc", "host": ["{{baseUrl}}"], "path": ["api","users"], "query": [{"key":"sortBy","value":"nom"},{"key":"sortOrder","value":"asc"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get recommandations 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const noms = pm.response.json().users.map(u => u.nom.toLowerCase());", "pm.test('Trié par nom asc', () => { for(let i=0;i<noms.length-1;i++) pm.expect(noms[i] <= noms[i+1]).to.be.true; });"] } }]
+        },
+        {
+          "name": "GET users page invalide → page 1 par défaut",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/users?page=0&limit=5", "host": ["{{baseUrl}}"], "path": ["api","users"], "query": [{"key":"page","value":"0"},{"key":"limit","value":"5"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK page corrigée', () => pm.response.to.have.status(200));", "pm.test('page = 1', () => pm.expect(pm.response.json().page).to.equal(1));"] } }]
+        },
+        {
+          "name": "GET users limit max 100",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/users?limit=999", "host": ["{{baseUrl}}"], "path": ["api","users"], "query": [{"key":"limit","value":"999"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('limit plafonné à 100', () => pm.expect(pm.response.json().limit).to.equal(100));"] } }]
         }
       ]
     },
 
     {
-      "name": "06 — Formations",
+      "name": "07 — Backoffice: superadmin uniquement",
       "item": [
         {
-          "name": "Create Formation",
+          "name": "LOGIN superadmin → sauvegarder token",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/formations",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenFormateur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"titre\": \"Node.js & Express — Du débutant à l'expert\",\n  \"description\": \"Apprenez à construire des APIs REST robustes avec Node.js et Express.\",\n  \"categorie\": \"Développement Web\",\n  \"niveau\": \"intermédiaire\",\n  \"duree\": \"20h\",\n  \"contenu\": [\"Introduction à Node.js\", \"Express et routing\", \"MongoDB avec Mongoose\", \"JWT et sécurité\", \"Docker\"]\n}"
-            }
+            "method": "POST", "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"superadmin@app.com\",\n  \"password\": \"admin123\"\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "pm.test('Formation created 201', () => pm.response.to.have.status(201));",
-                "if (res.formation?._id) pm.collectionVariables.set('formationId', res.formation._id);"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Login superadmin', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Role = superadmin', () => pm.expect(r.user.role).to.equal('superadmin'));", "if (r.token) pm.collectionVariables.set('tokenSuperadmin', r.token);", "if (r.user?.id) pm.collectionVariables.set('superadminId', r.user.id);"] } }]
         },
         {
-          "name": "Get All Formations",
+          "name": "GET stats backoffice",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/backoffice/stats", "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Contient total', () => pm.expect(r.total).to.be.a('number'));", "pm.test('Contient active', () => pm.expect(r.active).to.be.a('number'));", "pm.test('Contient inactive', () => pm.expect(r.inactive).to.be.a('number'));", "pm.test('Contient byRole', () => pm.expect(r.byRole).to.be.an('object'));"] } }]
+        },
+        {
+          "name": "GET stats sans token superadmin → 403",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/backoffice/stats", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Accès refusé', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "GET backoffice users (inclut inactifs)",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/formations",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "url": { "raw": "{{baseUrl}}/api/backoffice/users?page=1&limit=10", "host": ["{{baseUrl}}"], "path": ["api","backoffice","users"], "query": [{"key":"page","value":"1"},{"key":"limit","value":"10"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }]
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get formations 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Pagination présente', () => pm.expect(pm.response.json()).to.have.property('total'));"] } }]
         },
         {
-          "name": "Inscrire Candidat à Formation",
+          "name": "POST créer utilisateur via backoffice",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/formations/{{formationId}}/inscrire",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "POST", "url": "{{baseUrl}}/api/backoffice/users",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Test\",\n  \"prenom\": \"Backoffice\",\n  \"email\": \"backoffice.test@greenjob.com\",\n  \"password\": \"password123\",\n  \"role\": \"candidat\"\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Inscription 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 Utilisateur créé', () => pm.response.to.have.status(201));", "const r = pm.response.json();", "if (r.user?.id) pm.collectionVariables.set('testUserId', r.user.id);"] } }]
         },
         {
-          "name": "Duplicate inscription → 409",
+          "name": "PUT toggle-active (désactiver)",
+          "request": { "method": "PUT", "url": "{{baseUrl}}/api/backoffice/users/{{testUserId}}/toggle-active", "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Statut modifié', () => pm.response.to.have.status(200));", "pm.test('isActive = false', () => pm.expect(pm.response.json().user.isActive).to.equal(false));"] } }]
+        },
+        {
+          "name": "PUT toggle-active (réactiver)",
+          "request": { "method": "PUT", "url": "{{baseUrl}}/api/backoffice/users/{{testUserId}}/toggle-active", "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Statut modifié', () => pm.response.to.have.status(200));", "pm.test('isActive = true', () => pm.expect(pm.response.json().user.isActive).to.equal(true));"] } }]
+        },
+        {
+          "name": "PUT toggle-active sur soi-même → 400",
+          "request": { "method": "PUT", "url": "{{baseUrl}}/api/backoffice/users/{{superadminId}}/toggle-active", "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 Impossible sur soi-même', () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "PUT changer rôle → recruteur",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/formations/{{formationId}}/inscrire",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "PUT", "url": "{{baseUrl}}/api/backoffice/users/{{testUserId}}/role",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"role\": \"recruteur\"\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Duplicate inscription 409', () => pm.response.to.have.status(409));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Rôle mis à jour', () => pm.response.to.have.status(200));", "pm.test('role = recruteur', () => pm.expect(pm.response.json().user.role).to.equal('recruteur'));"] } }]
         },
         {
-          "name": "Get Inscrits",
+          "name": "PUT changer rôle → invalide → 400",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/backoffice/users/{{testUserId}}/role",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"role\": \"admin\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 Rôle invalide', () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "DELETE hard-delete utilisateur test",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/backoffice/users/{{testUserId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Supprimé définitivement', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "DELETE hard-delete sur soi-même → 400",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/backoffice/users/{{superadminId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 Impossible sur soi-même', () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "GET backoffice users filtre isActive=false",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/formations/{{formationId}}/inscrits",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenFormateur}}" }]
+            "url": { "raw": "{{baseUrl}}/api/backoffice/users?isActive=false", "host": ["{{baseUrl}}"], "path": ["api","backoffice","users"], "query": [{"key":"isActive","value":"false"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenSuperadmin}}" }]
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Get inscrits 200', () => pm.response.to.have.status(200));",
-                "pm.test('Candidat is enrolled', () => {",
-                "  const res = pm.response.json();",
-                "  pm.expect(res.inscrits).to.include(pm.collectionVariables.get('candidatId'));",
-                "});"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Tous inactifs', () => pm.response.json().users.forEach(u => pm.expect(u.isActive).to.equal(false)));"] } }]
+        }
+      ]
+    }
+,
+
+    {
+      "name": "08 — Offres emploi",
+      "item": [
+        {
+          "name": "POST créer offre (recruteur)",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/offres",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titre\": \"Développeur Node.js Senior\",\n  \"description\": \"Rejoignez notre équipe backend.\",\n  \"domaine\": \"Développement Web\",\n  \"competencesRequises\": [\"Node.js\", \"MongoDB\", \"JavaScript\", \"Docker\"],\n  \"typeContrat\": \"CDI\",\n  \"localisation\": \"Paris\",\n  \"salaire\": 55000,\n  \"dateLimite\": \"2027-12-31\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 Offre créée', () => pm.response.to.have.status(201));", "if (r.offre?._id) pm.collectionVariables.set('offreId', r.offre._id);"] } }]
+        },
+        {
+          "name": "POST créer offre (candidat) → 403",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/offres",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titre\": \"Test\",\n  \"typeContrat\": \"CDI\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Rôle insuffisant', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "GET toutes les offres",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/offres?page=1&limit=5", "host": ["{{baseUrl}}"], "path": ["api","offres"], "query": [{"key":"page","value":"1"},{"key":"limit","value":"5"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Pagination', () => { const r = pm.response.json(); pm.expect(r.total).to.be.a('number'); pm.expect(r.offres).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "GET offre par ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/offres/{{offreId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('ID correct', () => pm.expect(pm.response.json()._id).to.equal(pm.collectionVariables.get('offreId')));"] } }]
+        },
+        {
+          "name": "GET offres filtre typeContrat=CDI",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/offres?typeContrat=CDI", "host": ["{{baseUrl}}"], "path": ["api","offres"], "query": [{"key":"typeContrat","value":"CDI"}] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Tous CDI', () => pm.response.json().offres.forEach(o => pm.expect(o.typeContrat).to.equal('CDI')));"] } }]
+        },
+        {
+          "name": "PUT modifier offre (propriétaire)",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/offres/{{offreId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"salaire\": 60000,\n  \"localisation\": \"Paris ou Remote\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Offre mise à jour', () => pm.response.to.have.status(200));", "pm.test('Salaire mis à jour', () => pm.expect(pm.response.json().offre.salaire).to.equal(60000));"] } }]
+        },
+        {
+          "name": "DELETE supprimer offre",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/offres/{{offreId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Offre supprimée', () => pm.response.to.have.status(200));"] } }]
         }
       ]
     },
 
     {
-      "name": "07 — Quizz",
+      "name": "09 — Recommandations",
       "item": [
         {
-          "name": "Create Quizz",
+          "name": "POST créer offre pour recommandations",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/quizz",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenFormateur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"formationId\": \"{{formationId}}\",\n  \"titre\": \"Évaluation Node.js\",\n  \"dureeMax\": 30,\n  \"questions\": [\n    {\n      \"enonce\": \"Quelle est la commande pour initialiser un projet Node.js ?\",\n      \"choix\": [\"node init\", \"npm init\", \"node start\", \"npm start\"],\n      \"bonneReponse\": \"npm init\",\n      \"points\": 2\n    },\n    {\n      \"enonce\": \"Quel module gère les routes dans Express ?\",\n      \"choix\": [\"express.Router()\", \"express.Route()\", \"express.Path()\", \"express.Handler()\"],\n      \"bonneReponse\": \"express.Router()\",\n      \"points\": 3\n    },\n    {\n      \"enonce\": \"Quel est le port par défaut de MongoDB ?\",\n      \"choix\": [\"27017\", \"3306\", \"5432\", \"6379\"],\n      \"bonneReponse\": \"27017\",\n      \"points\": 1\n    }\n  ]\n}"
-            }
+            "method": "POST", "url": "{{baseUrl}}/api/offres",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titre\": \"Dev React Full Stack\",\n  \"description\": \"Poste full stack\",\n  \"competencesRequises\": [\"React\", \"Node.js\", \"MongoDB\"],\n  \"typeContrat\": \"CDI\",\n  \"localisation\": \"Lyon\"\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "pm.test('Quizz created 201', () => pm.response.to.have.status(201));",
-                "if (res.quizz?._id) pm.collectionVariables.set('quizzId', res.quizz._id);"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 OK', () => pm.response.to.have.status(201));", "if (r.offre?._id) pm.collectionVariables.set('offreId', r.offre._id);"] } }]
         },
         {
-          "name": "Get Quizz by Formation",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/quizz/formation/{{formationId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
-          },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get quizz 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "name": "POST générer recommandations",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/recommandations/generate/{{offreId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Recommandations générées', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Array de recommandations', () => pm.expect(r.recommandations).to.be.an('array'));", "pm.test('Triées par score desc', () => { const scores = r.recommandations.map(x => x.score); for(let i=0;i<scores.length-1;i++) pm.expect(scores[i]).to.be.at.least(scores[i+1]); });"] } }]
         },
         {
-          "name": "Submit Quizz (all correct)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/quizz/{{quizzId}}/submit",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"reponses\": [\"npm init\", \"express.Router()\", \"27017\"]\n}"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Submit quizz 200', () => pm.response.to.have.status(200));",
-                "const res = pm.response.json();",
-                "pm.test('Score is 100%', () => pm.expect(res.pourcentage).to.equal(100));",
-                "pm.test('Mention is Excellent', () => pm.expect(res.mention).to.equal('Excellent'));"
-              ]
-            }
-          }]
-        },
-        {
-          "name": "Submit Quizz (partial answers)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/quizz/{{quizzId}}/submit",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"reponses\": [\"npm init\", \"express.Route()\", \"3306\"]\n}"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Partial submit 200', () => pm.response.to.have.status(200));",
-                "const res = pm.response.json();",
-                "pm.test('Score < 100', () => pm.expect(res.pourcentage).to.be.below(100));",
-                "pm.test('Details array present', () => pm.expect(res.details).to.be.an('array').with.lengthOf(3));"
-              ]
-            }
-          }]
+          "name": "GET recommandations pour une offre",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/recommandations/offre/{{offreId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Contient recommandations', () => pm.expect(pm.response.json().recommandations).to.be.an('array'));"] } }]
         }
       ]
     },
 
     {
-      "name": "08 — Domaines",
+      "name": "10 — Formations",
       "item": [
         {
-          "name": "Get All Domaines",
+          "name": "POST créer formation (formateur)",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/domaines",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "POST", "url": "{{baseUrl}}/api/formations",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenFormateur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titre\": \"Node.js & Express — Du débutant à l'expert\",\n  \"description\": \"Formation complète Node.js.\",\n  \"categorie\": \"Développement Backend\",\n  \"niveau\": \"intermédiaire\",\n  \"duree\": \"20h\",\n  \"contenu\": [\"Introduction Node.js\", \"Express routing\", \"MongoDB Mongoose\"]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Get domaines 200', () => pm.response.to.have.status(200));",
-                "const res = pm.response.json();",
-                "pm.test('At least 10 domaines seeded', () => pm.expect(res.total).to.be.at.least(10));",
-                "if (res.domaines?.length > 0) pm.collectionVariables.set('domaineId', res.domaines[0]._id);"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 Formation créée', () => pm.response.to.have.status(201));", "if (r.formation?._id) pm.collectionVariables.set('formationId', r.formation._id);"] } }]
+        },
+        {
+          "name": "GET toutes les formations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/formations", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "POST s'inscrire à une formation",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/formations/{{formationId}}/inscrire", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Inscription réussie', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "POST double inscription → 409",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/formations/{{formationId}}/inscrire", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409 Déjà inscrit', () => pm.response.to.have.status(409));"] } }]
+        },
+        {
+          "name": "GET inscrits",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/formations/{{formationId}}/inscrits", "header": [{ "key": "Authorization", "value": "Bearer {{tokenFormateur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Candidat inscrit', () => pm.expect(pm.response.json().inscrits).to.include(pm.collectionVariables.get('candidatId')));"] } }]
+        },
+        {
+          "name": "POST se désinscrire",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/formations/{{formationId}}/desinscrire", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Désinscription', () => pm.response.to.have.status(200));"] } }]
         }
       ]
     },
 
     {
-      "name": "09 — MicroProjets",
+      "name": "11 — Quizz",
       "item": [
         {
-          "name": "Create MicroProjet",
+          "name": "POST créer quizz (formateur)",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/microprojets",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"titre\": \"Plateforme e-learning open-source\",\n  \"description\": \"Construire une plateforme de cours en ligne avec Node.js, React et MongoDB.\",\n  \"domaineId\": \"{{domaineId}}\",\n  \"competencesRequises\": [\"JavaScript\", \"Node.js\", \"React\"],\n  \"budget\": 5000\n}"
-            }
+            "method": "POST", "url": "{{baseUrl}}/api/quizz",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenFormateur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"formationId\": \"{{formationId}}\",\n  \"titre\": \"Évaluation Node.js\",\n  \"dureeMax\": 15,\n  \"questions\": [\n    {\n      \"enonce\": \"Quel est le port par défaut de MongoDB ?\",\n      \"choix\": [\"27017\", \"3306\", \"5432\", \"6379\"],\n      \"bonneReponse\": \"27017\",\n      \"points\": 2\n    },\n    {\n      \"enonce\": \"Quelle commande initialise un projet Node.js ?\",\n      \"choix\": [\"node init\", \"npm init\", \"npm start\", \"node start\"],\n      \"bonneReponse\": \"npm init\",\n      \"points\": 3\n    }\n  ]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "pm.test('MicroProjet created 201', () => pm.response.to.have.status(201));",
-                "if (res.projet?._id) pm.collectionVariables.set('projetId', res.projet._id);"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 Quizz créé', () => pm.response.to.have.status(201));", "if (r.quizz?._id) pm.collectionVariables.set('quizzId', r.quizz._id);"] } }]
         },
         {
-          "name": "Get All MicroProjets",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/microprojets",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
-          },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get microprojets 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "name": "GET quizz par formation",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizz/formation/{{formationId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
         },
         {
-          "name": "Rejoindre MicroProjet",
+          "name": "POST soumettre quizz (toutes bonnes réponses)",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/microprojets/{{projetId}}/rejoindre",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "POST", "url": "{{baseUrl}}/api/quizz/{{quizzId}}/submit",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reponses\": [\"27017\", \"npm init\"]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Rejoindre 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Résultats', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Score 100%', () => pm.expect(r.pourcentage).to.equal(100));", "pm.test('Mention Excellent', () => pm.expect(r.mention).to.equal('Excellent'));"] } }]
         },
         {
-          "name": "Duplicate rejoindre → 409",
+          "name": "POST soumettre quizz (réponses partielles)",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/microprojets/{{projetId}}/rejoindre",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "POST", "url": "{{baseUrl}}/api/quizz/{{quizzId}}/submit",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reponses\": [\"27017\", \"node start\"]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Duplicate rejoindre 409', () => pm.response.to.have.status(409));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Score < 100', () => pm.expect(r.pourcentage).to.be.below(100));", "pm.test('details présents', () => pm.expect(r.details).to.be.an('array').with.lengthOf(2));"] } }]
         },
         {
-          "name": "Get Participants",
+          "name": "POST mauvais nombre de réponses → 400",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/microprojets/{{projetId}}/participants",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
+            "method": "POST", "url": "{{baseUrl}}/api/quizz/{{quizzId}}/submit",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reponses\": [\"27017\"]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Get participants 200', () => pm.response.to.have.status(200));",
-                "pm.test('Candidat is participant', () => {",
-                "  const res = pm.response.json();",
-                "  pm.expect(res.participants).to.include(pm.collectionVariables.get('candidatId'));",
-                "});"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 Nombre de réponses incorrect', () => pm.response.to.have.status(400));"] } }]
         }
       ]
     },
 
     {
-      "name": "10 — CVs",
+      "name": "12 — Domaines",
       "item": [
         {
-          "name": "Create CV",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/cvs",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"titre\": \"CV Alice Dupont — Développeuse Node.js\",\n  \"experiences\": [\n    {\n      \"poste\": \"Développeuse Backend\",\n      \"entreprise\": \"TechCorp\",\n      \"dateDebut\": \"2022-01-01\",\n      \"dateFin\": \"2024-06-30\",\n      \"description\": \"Développement d'APIs REST avec Node.js et PostgreSQL\"\n    }\n  ],\n  \"formations\": [\n    {\n      \"diplome\": \"Master Informatique\",\n      \"etablissement\": \"Université Paris-Saclay\",\n      \"annee\": 2021\n    }\n  ],\n  \"competences\": [\"JavaScript\", \"Node.js\", \"MongoDB\", \"React\", \"Docker\"],\n  \"langues\": [\"Français\", \"Anglais\", \"Arabe\"]\n}"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "pm.test('CV created 201', () => pm.response.to.have.status(201));",
-                "if (res.cv?._id) pm.collectionVariables.set('cvId', res.cv._id);"
-              ]
-            }
-          }]
-        },
-        {
-          "name": "Get CVs by User",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/cvs/user/{{candidatId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Get CVs 200', () => pm.response.to.have.status(200));",
-                "pm.test('At least 1 CV', () => pm.expect(pm.response.json().total).to.be.at.least(1));"
-              ]
-            }
-          }]
+          "name": "GET tous les domaines (10 seedés)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/domaines", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json();", "pm.test('Au moins 10 domaines seedés', () => pm.expect(r.total).to.be.at.least(10));", "if (r.domaines?.length > 0) pm.collectionVariables.set('domaineId', r.domaines[0]._id);"] } }]
         }
       ]
     },
 
     {
-      "name": "11 — Candidatures",
+      "name": "13 — MicroProjets",
       "item": [
         {
-          "name": "Submit Candidature",
+          "name": "POST créer microprojet",
           "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/candidatures",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"offreId\": \"{{offreId}}\",\n  \"cvId\": \"{{cvId}}\",\n  \"lettreMotivation\": \"Bonjour, je suis très intéressée par ce poste. Mon expérience en Node.js et MongoDB correspond parfaitement à vos besoins.\"\n}"
-            }
+            "method": "POST", "url": "{{baseUrl}}/api/microprojets",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titre\": \"Plateforme e-learning open-source\",\n  \"description\": \"Construire une plateforme de cours en ligne.\",\n  \"domaineId\": \"{{domaineId}}\",\n  \"competencesRequises\": [\"Node.js\", \"React\"],\n  \"budget\": 5000\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "pm.test('Candidature submitted 201', () => pm.response.to.have.status(201));",
-                "if (res.candidature?._id) pm.collectionVariables.set('candidatureId', res.candidature._id);"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 Projet créé', () => pm.response.to.have.status(201));", "if (r.projet?._id) pm.collectionVariables.set('projetId', r.projet._id);"] } }]
         },
         {
-          "name": "Duplicate Candidature → 409",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/candidatures",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"offreId\": \"{{offreId}}\",\n  \"cvId\": \"{{cvId}}\",\n  \"lettreMotivation\": \"Deuxième tentative\"\n}"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Duplicate candidature 409', () => pm.response.to.have.status(409));"] }
-          }]
+          "name": "GET tous les microprojets",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/microprojets", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
         },
         {
-          "name": "Get Candidatures by Candidat",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/candidatures/candidat/{{candidatId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }]
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Get candidatures 200', () => pm.response.to.have.status(200));",
-                "pm.test('At least 1 candidature', () => pm.expect(pm.response.json().total).to.be.at.least(1));"
-              ]
-            }
-          }]
+          "name": "POST rejoindre un projet",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/microprojets/{{projetId}}/rejoindre", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Rejoint', () => pm.response.to.have.status(200));"] } }]
         },
         {
-          "name": "Get Candidatures by Offre (recruteur)",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/candidatures/offre/{{offreId}}",
-            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }]
-          },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Get by offre 200', () => pm.response.to.have.status(200));"] }
-          }]
+          "name": "POST rejoindre deux fois → 409",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/microprojets/{{projetId}}/rejoindre", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409 Déjà participant', () => pm.response.to.have.status(409));"] } }]
         },
         {
-          "name": "Update Statut to 'vue' (recruteur)",
-          "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/api/candidatures/{{candidatureId}}/statut",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{ \"statut\": \"vue\" }"
-            }
-          },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Update statut 200', () => pm.response.to.have.status(200));",
-                "pm.test('Statut is vue', () => pm.expect(pm.response.json().candidature.statut).to.equal('vue'));"
-              ]
-            }
-          }]
+          "name": "GET participants",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/microprojets/{{projetId}}/participants", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Candidat est participant', () => pm.expect(pm.response.json().participants).to.include(pm.collectionVariables.get('candidatId')));"] } }]
         },
         {
-          "name": "Update Statut to 'acceptée' (recruteur)",
+          "name": "POST quitter le projet",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/microprojets/{{projetId}}/quitter", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Quitté', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+
+    {
+      "name": "14 — CVs",
+      "item": [
+        {
+          "name": "POST créer CV",
           "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/api/candidatures/{{candidatureId}}/statut",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{ \"statut\": \"acceptée\" }"
-            }
+            "method": "POST", "url": "{{baseUrl}}/api/cvs",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titre\": \"CV Alice Dupont — Développeuse Full Stack\",\n  \"experiences\": [{\n    \"poste\": \"Développeuse Backend\",\n    \"entreprise\": \"TechCorp\",\n    \"dateDebut\": \"2022-01-01\",\n    \"description\": \"Développement APIs REST\"\n  }],\n  \"formations\": [{\n    \"diplome\": \"Master Informatique\",\n    \"etablissement\": \"Université Paris-Saclay\",\n    \"annee\": 2021\n  }],\n  \"competences\": [\"JavaScript\", \"Node.js\", \"React\", \"MongoDB\"],\n  \"langues\": [\"Français\", \"Anglais\"]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "pm.test('Acceptée 200', () => pm.response.to.have.status(200));",
-                "pm.test('Statut is acceptée', () => pm.expect(pm.response.json().candidature.statut).to.equal('acceptée'));"
-              ]
-            }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 CV créé', () => pm.response.to.have.status(201));", "if (r.cv?._id) pm.collectionVariables.set('cvId', r.cv._id);"] } }]
         },
         {
-          "name": "Candidat cannot update statut → 403",
+          "name": "GET CVs par utilisateur",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/cvs/user/{{candidatId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Au moins 1 CV', () => pm.expect(pm.response.json().total).to.be.at.least(1));"] } }]
+        },
+        {
+          "name": "GET CV par ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/cvs/{{cvId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "PUT modifier CV",
           "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/api/candidatures/{{candidatureId}}/statut",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{tokenCandidat}}" },
-              { "key": "Content-Type",   "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{ \"statut\": \"rejetée\" }"
-            }
+            "method": "PUT", "url": "{{baseUrl}}/api/cvs/{{cvId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titre\": \"CV Alice Dupont — Senior\",\n  \"competences\": [\"JavaScript\", \"Node.js\", \"React\", \"MongoDB\", \"Docker\"]\n}" }
           },
-          "event": [{
-            "listen": "test",
-            "script": { "exec": ["pm.test('Candidat blocked 403', () => pm.response.to.have.status(403));"] }
-          }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 CV mis à jour', () => pm.response.to.have.status(200));", "pm.test('Titre mis à jour', () => pm.expect(pm.response.json().cv.titre).to.include('Senior'));"] } }]
+        }
+      ]
+    },
+
+    {
+      "name": "15 — Candidatures",
+      "item": [
+        {
+          "name": "POST soumettre candidature",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/candidatures",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"offreId\": \"{{offreId}}\",\n  \"cvId\": \"{{cvId}}\",\n  \"lettreMotivation\": \"Bonjour, je suis très intéressée par ce poste. Mon expérience correspond parfaitement à vos besoins.\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json();", "pm.test('201 Candidature soumise', () => pm.response.to.have.status(201));", "if (r.candidature?._id) pm.collectionVariables.set('candidatureId', r.candidature._id);"] } }]
+        },
+        {
+          "name": "POST double candidature → 409",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/api/candidatures",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"offreId\": \"{{offreId}}\",\n  \"cvId\": \"{{cvId}}\",\n  \"lettreMotivation\": \"Deuxième tentative\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409 Déjà postulé', () => pm.response.to.have.status(409));"] } }]
+        },
+        {
+          "name": "GET candidatures par candidat",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/candidatures/candidat/{{candidatId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('Au moins 1 candidature', () => pm.expect(pm.response.json().total).to.be.at.least(1));"] } }]
+        },
+        {
+          "name": "GET candidatures par offre (recruteur)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/candidatures/offre/{{offreId}}", "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }] },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "PUT statut → vue (recruteur)",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/candidatures/{{candidatureId}}/statut",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"statut\": \"vue\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 Statut mis à jour', () => pm.response.to.have.status(200));", "pm.test('statut = vue', () => pm.expect(pm.response.json().candidature.statut).to.equal('vue'));"] } }]
+        },
+        {
+          "name": "PUT statut → acceptée (recruteur)",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/candidatures/{{candidatureId}}/statut",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenRecruteur}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"statut\": \"acceptée\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.test('statut = acceptée', () => pm.expect(pm.response.json().candidature.statut).to.equal('acceptée'));"] } }]
+        },
+        {
+          "name": "PUT statut par candidat → 403",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/api/candidatures/{{candidatureId}}/statut",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCandidat}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"statut\": \"rejetée\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Candidat bloqué', () => pm.response.to.have.status(403));"] } }]
         }
       ]
     }

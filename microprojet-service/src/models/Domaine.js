@@ -13,7 +13,7 @@ const domaineSchema = new mongoose.Schema(
       trim: true,
     },
     icone: {
-      type: String, // emoji or icon name e.g. "💻", "📱"
+      type: String, // emoji or icon name e.g. "­ƒÆ╗", "­ƒô▒"
       trim: true,
     },
   },

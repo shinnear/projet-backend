@@ -11,9 +11,10 @@ app.use(cors());
 app.use(morgan('dev'));
 app.use(express.json());
 
-// Health check
+// Health check — reflects real MongoDB connection state for Consul
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'candidature-service' });
+  const ok = require('mongoose').connection.readyState === 1;
+  res.status(ok ? 200 : 503).json({ status: ok ? 'UP' : 'DOWN', service: 'candidature-service' });
 });
 
 // Routes

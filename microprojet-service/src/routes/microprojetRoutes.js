@@ -12,15 +12,15 @@ const {
 } = require('../controllers/microprojetController');
 const { authMiddleware } = require('../middleware/auth');
 
-// Browse microprojets — any authenticated user
+// Browse microprojets ÔÇö any authenticated user
 router.get('/microprojets', authMiddleware, getMicroProjets);
 router.get('/microprojets/:id', authMiddleware, getMicroProjetById);
 router.get('/microprojets/:id/participants', authMiddleware, getParticipants);
 
-// Create — any authenticated user
+// Create ÔÇö any authenticated user
 router.post('/microprojets', authMiddleware, createMicroProjet);
 
-// Update / delete — owner only (enforced in controller)
+// Update / delete ÔÇö owner only (enforced in controller)
 router.put('/microprojets/:id', authMiddleware, updateMicroProjet);
 router.delete('/microprojets/:id', authMiddleware, deleteMicroProjet);
 

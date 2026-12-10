@@ -1,5 +1,3 @@
-version: '3.8'
-
 networks:
   microservices-network:
     driver: bridge
@@ -10,8 +8,33 @@ volumes:
   mongo-formations-data:
   mongo-microprojets-data:
   mongo-candidatures-data:
+  consul-data:
 
 services:
+
+  # ─── Consul Service Discovery ─────────────────────────────────────
+  consul:
+    image: hashicorp/consul:1.18
+    container_name: consul
+    ports:
+      - "8500:8500"   # HTTP API + Web UI  → http://localhost:8500
+      - "8600:8600/udp" # DNS interface
+    command: >
+      consul agent -dev
+        -client=0.0.0.0
+        -bind=0.0.0.0
+        -ui
+    volumes:
+      - consul-data:/consul/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "consul", "members"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # ─── MongoDB Containers ───────────────────────────────────────────
   mongo-users:
     image: mongo:6
@@ -71,8 +94,18 @@ services:
       MONGO_URI: mongodb://mongo-users:27017/users_db
       JWT_SECRET: ${JWT_SECRET:-supersecret_jwt_key_change_in_prod}
       SERVICE_TOKEN: ${SERVICE_TOKEN:-internal_service_token_change_in_prod}
+      MAILTRAP_TOKEN: ${MAILTRAP_TOKEN:-}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-hello@demomailtrap.co}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-GreenJob}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:80}
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_ADDRESS: user-service
     depends_on:
-      - mongo-users
+      consul:
+        condition: service_healthy
+      mongo-users:
+        condition: service_started
     networks:
       - microservices-network
     restart: unless-stopped
@@ -90,9 +123,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:-supersecret_jwt_key_change_in_prod}
       SERVICE_TOKEN: ${SERVICE_TOKEN:-internal_service_token_change_in_prod}
       USER_SERVICE_URL: http://user-service:3001
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_ADDRESS: offre-service
     depends_on:
-      - mongo-offres
-      - user-service
+      consul:
+        condition: service_healthy
+      mongo-offres:
+        condition: service_started
     networks:
       - microservices-network
     restart: unless-stopped
@@ -110,9 +148,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:-supersecret_jwt_key_change_in_prod}
       SERVICE_TOKEN: ${SERVICE_TOKEN:-internal_service_token_change_in_prod}
       USER_SERVICE_URL: http://user-service:3001
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_ADDRESS: formation-service
     depends_on:
-      - mongo-formations
-      - user-service
+      consul:
+        condition: service_healthy
+      mongo-formations:
+        condition: service_started
     networks:
       - microservices-network
     restart: unless-stopped
@@ -130,9 +173,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:-supersecret_jwt_key_change_in_prod}
       SERVICE_TOKEN: ${SERVICE_TOKEN:-internal_service_token_change_in_prod}
       USER_SERVICE_URL: http://user-service:3001
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_ADDRESS: microprojet-service
     depends_on:
-      - mongo-microprojets
-      - user-service
+      consul:
+        condition: service_healthy
+      mongo-microprojets:
+        condition: service_started
     networks:
       - microservices-network
     restart: unless-stopped
@@ -151,10 +199,14 @@ services:
       SERVICE_TOKEN: ${SERVICE_TOKEN:-internal_service_token_change_in_prod}
       USER_SERVICE_URL: http://user-service:3001
       OFFRE_SERVICE_URL: http://offre-service:3002
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_ADDRESS: candidature-service
     depends_on:
-      - mongo-candidatures
-      - user-service
-      - offre-service
+      consul:
+        condition: service_healthy
+      mongo-candidatures:
+        condition: service_started
     networks:
       - microservices-network
     restart: unless-stopped
@@ -169,17 +221,35 @@ services:
     environment:
       PORT: 3000
       JWT_SECRET: ${JWT_SECRET:-supersecret_jwt_key_change_in_prod}
-      USER_SERVICE_URL: http://user-service:3001
-      OFFRE_SERVICE_URL: http://offre-service:3002
-      FORMATION_SERVICE_URL: http://formation-service:3003
-      MICROPROJET_SERVICE_URL: http://microprojet-service:3004
-      CANDIDATURE_SERVICE_URL: http://candidature-service:3005
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_ADDRESS: api-gateway
     depends_on:
-      - user-service
-      - offre-service
-      - formation-service
-      - microprojet-service
-      - candidature-service
+      consul:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      offre-service:
+        condition: service_started
+      formation-service:
+        condition: service_started
+      microprojet-service:
+        condition: service_started
+      candidature-service:
+        condition: service_started
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - api-gateway
     networks:
       - microservices-network
     restart: unless-stopped

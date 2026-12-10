@@ -325,3 +325,73 @@ docker-compose down
 # Stop AND delete all database data (fresh start):
 docker-compose down -v
 ```
+
+---
+
+## Seeding the first Superadmin
+
+Superadmin accounts cannot be created via the public `/api/auth/register` route. The first superadmin must be seeded directly into MongoDB. Run this after `docker-compose up`:
+
+```bash
+docker exec -it mongo-users mongosh users_db
+```
+
+Then paste this inside the mongosh shell:
+
+```js
+db.users.insertOne({
+  nom: "Super",
+  prenom: "Admin",
+  email: "superadmin@yourapp.com",
+  password: "$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi", // "password"
+  role: "superadmin",
+  isActive: true,
+  competences: [],
+  avatar: "",
+  createdAt: new Date(),
+  updatedAt: new Date()
+})
+```
+
+> The hashed password above corresponds to `password`. Change it immediately after first login using `PUT /api/auth/change-password`.
+
+Then login via `POST /api/auth/login` with those credentials and copy the token into the `{{tokenSuperadmin}}` Postman collection variable.
+
+After that, additional superadmins can be created via `POST /api/backoffice/users`.
+
+---
+
+## New User-Service Features
+
+### Pagination + Search + Filter — GET /api/users
+
+| Param | Type | Description |
+|---|---|---|
+| `page` | number | Page number (default 1) |
+| `limit` | number | Results per page (default 10, max 100) |
+| `search` | string | Search in nom, prenom, email (case-insensitive) |
+| `role` | string | Filter by role: candidat, recruteur, formateur, superadmin |
+| `isActive` | boolean | Filter by active status (superadmin only) |
+| `sortBy` | string | Sort field: createdAt, nom, prenom, email |
+| `sortOrder` | string | asc or desc (default desc) |
+
+Example: `GET /api/users?search=alice&role=candidat&page=1&limit=5&sortBy=nom&sortOrder=asc`
+
+### Mot de passe oublié
+
+| Method | Route | Description |
+|---|---|---|
+| POST | /api/auth/forgot-password | Send `{ email }` → returns reset token (dev mode) |
+| POST | /api/auth/reset-password | Send `{ token, newPassword }` → resets password |
+| PUT  | /api/auth/change-password | Authenticated: `{ currentPassword, newPassword }` |
+
+### Backoffice (superadmin only)
+
+| Method | Route | Description |
+|---|---|---|
+| GET | /api/backoffice/stats | Dashboard: total, active, inactive, by role |
+| GET | /api/backoffice/users | All users with pagination/search/filter (includes inactive) |
+| POST | /api/backoffice/users | Create any user including superadmin |
+| PUT | /api/backoffice/users/:id/toggle-active | Activate / deactivate an account |
+| PUT | /api/backoffice/users/:id/role | Change a user's role |
+| DELETE | /api/backoffice/users/:id | Hard delete a user permanently |

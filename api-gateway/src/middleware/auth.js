@@ -7,6 +7,8 @@ const jwt = require('jsonwebtoken');
 const PUBLIC_ROUTES = [
   { method: 'POST', path: '/api/auth/register' },
   { method: 'POST', path: '/api/auth/login' },
+  { method: 'POST', path: '/api/auth/forgot-password' },
+  { method: 'POST', path: '/api/auth/reset-password' },
   { method: 'GET',  path: '/health' },
 ];
 

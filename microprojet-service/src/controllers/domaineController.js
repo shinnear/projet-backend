@@ -20,7 +20,7 @@ const getDomaines = async (req, res) => {
 const getDomaineById = async (req, res) => {
   try {
     const domaine = await Domaine.findById(req.params.id);
-    if (!domaine) return res.status(404).json({ message: 'Domaine non trouvé' });
+    if (!domaine) return res.status(404).json({ message: 'Domaine non trouv├®' });
     res.json(domaine);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -34,10 +34,10 @@ const getDomaineById = async (req, res) => {
 const createDomaine = async (req, res) => {
   try {
     const domaine = await Domaine.create(req.body);
-    res.status(201).json({ message: 'Domaine créé avec succès', domaine });
+    res.status(201).json({ message: 'Domaine cr├®├® avec succ├¿s', domaine });
   } catch (err) {
     if (err.code === 11000) {
-      return res.status(409).json({ message: 'Un domaine avec ce nom existe déjà' });
+      return res.status(409).json({ message: 'Un domaine avec ce nom existe d├®j├á' });
     }
     res.status(500).json({ message: err.message });
   }
@@ -53,11 +53,11 @@ const updateDomaine = async (req, res) => {
       new: true,
       runValidators: true,
     });
-    if (!domaine) return res.status(404).json({ message: 'Domaine non trouvé' });
-    res.json({ message: 'Domaine mis à jour', domaine });
+    if (!domaine) return res.status(404).json({ message: 'Domaine non trouv├®' });
+    res.json({ message: 'Domaine mis ├á jour', domaine });
   } catch (err) {
     if (err.code === 11000) {
-      return res.status(409).json({ message: 'Un domaine avec ce nom existe déjà' });
+      return res.status(409).json({ message: 'Un domaine avec ce nom existe d├®j├á' });
     }
     res.status(500).json({ message: err.message });
   }
@@ -78,8 +78,8 @@ const deleteDomaine = async (req, res) => {
     }
 
     const domaine = await Domaine.findByIdAndDelete(req.params.id);
-    if (!domaine) return res.status(404).json({ message: 'Domaine non trouvé' });
-    res.json({ message: 'Domaine supprimé avec succès' });
+    if (!domaine) return res.status(404).json({ message: 'Domaine non trouv├®' });
+    res.json({ message: 'Domaine supprim├® avec succ├¿s' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

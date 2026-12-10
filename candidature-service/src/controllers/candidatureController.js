@@ -1,220 +1,398 @@
-const axios = require('axios');
 const Candidature = require('../models/Candidature');
 const CV = require('../models/CV');
 
-const USER_SERVICE_URL  = () => process.env.USER_SERVICE_URL  || 'http://localhost:3001';
-const OFFRE_SERVICE_URL = () => process.env.OFFRE_SERVICE_URL || 'http://localhost:3002';
-const SERVICE_TOKEN     = () => process.env.SERVICE_TOKEN;
-const internalHeaders   = () => ({ 'x-service-token': SERVICE_TOKEN() });
+const {
+  envoyerConfirmationCandidature
+} = require('../services/emailService');
 
-/**
- * POST /candidatures
- * Submit a candidature.
- * Cross-service validations:
- *   1. Candidate (candidatId) must exist in user-service
- *   2. Offer (offreId) must exist and be active in offre-service
- *   3. CV must belong to the authenticated user
- *   4. No duplicate candidature (same candidatId + offreId)
- */
+const {
+  notifierStatut
+} = require('../services/notificationStatutService');
+
+const {
+  TRANSITIONS,
+  erreur,
+  repondreErreur,
+  texte,
+  identifiant,
+  periode,
+  filtreStatut,
+  lireService,
+  offreDuRecruteur,
+  offresDuRecruteur,
+  lister,
+  statistiques,
+  sansEmail
+} = require('../services/candidatureUtils');
+
+// POST /candidatures
 const creerCandidature = async (req, res) => {
   try {
-    const { offreId, cvId, lettreMotivation } = req.body;
-    const candidatId = req.user.id;
+    const body = req.body || {};
 
-    // 1 — Verify candidate exists in user-service
-    try {
-      await axios.get(`${USER_SERVICE_URL()}/internal/users/${candidatId}`, {
-        headers: internalHeaders(),
-      });
-    } catch (err) {
-      const status = err.response?.status;
-      if (status === 404) {
-        return res.status(404).json({ message: 'Candidat introuvable dans user-service' });
-      }
-      return res.status(502).json({ message: 'Impossible de contacter user-service', detail: err.message });
+    const offreId = identifiant(body.offreId);
+    const cvId = identifiant(body.cvId);
+    const email = texte(body.email, 'Email', 254);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw erreur(400, 'Adresse email invalide');
     }
 
-    // 2 — Verify offer exists and is active in offre-service
-    let offre;
-    try {
-      const offreRes = await axios.get(`${OFFRE_SERVICE_URL()}/internal/offres/${offreId}`, {
-        headers: internalHeaders(),
-      });
-      offre = offreRes.data;
-    } catch (err) {
-      const status = err.response?.status;
-      if (status === 404) {
-        return res.status(404).json({ message: 'Offre introuvable dans offre-service' });
-      }
-      return res.status(502).json({ message: 'Impossible de contacter offre-service', detail: err.message });
+    if (
+      body.lettreMotivation !== undefined &&
+      (
+        typeof body.lettreMotivation !== 'string' ||
+        body.lettreMotivation.length > 3000
+      )
+    ) {
+      throw erreur(
+        400,
+        'La lettre doit ├¬tre un texte de 3000 caract├¿res maximum'
+      );
     }
 
-    if (offre.statut !== 'active') {
-      return res.status(400).json({
-        message: `Impossible de postuler : l'offre est "${offre.statut}"`,
-      });
-    }
-
-    // Check if dateLimite has passed
-    if (offre.dateLimite && new Date(offre.dateLimite) < new Date()) {
-      return res.status(400).json({ message: "La date limite de candidature est dépassée" });
-    }
-
-    // 3 — Verify the CV belongs to this candidate
     const cv = await CV.findById(cvId);
+
     if (!cv) {
-      return res.status(404).json({ message: 'CV non trouvé' });
-    }
-    if (cv.candidatId !== candidatId) {
-      return res.status(403).json({ message: "Ce CV ne vous appartient pas" });
+      throw erreur(404, 'CV non trouv├®');
     }
 
-    // 4 — Create candidature (unique index will reject duplicates)
+    if (cv.candidatId !== req.user.id) {
+      throw erreur(403, 'Ce CV ne vous appartient pas');
+    }
+
+    await lireService('user', req.user.id);
+
+    const offre = await lireService('offre', offreId);
+
+    if (!offre || offre.statut !== 'active') {
+      throw erreur(400, 'LÔÇÖoffre nÔÇÖest pas active');
+    }
+
+    if (offre.dateLimite) {
+      const limite = new Date(offre.dateLimite).getTime();
+
+      if (!Number.isFinite(limite)) {
+        throw erreur(502, 'La date limite de lÔÇÖoffre est invalide');
+      }
+
+      if (limite < Date.now()) {
+        throw erreur(400, 'La date limite de candidature est d├®pass├®e');
+      }
+    }
+
+    // LÔÇÖindex unique emp├¬che les doublons, m├¬me en cas de requ├¬tes simultan├®es.
     const candidature = await Candidature.create({
-      candidatId,
+      candidatId: req.user.id,
       offreId,
       cvId,
-      lettreMotivation,
+      lettreMotivation: body.lettreMotivation,
+      emailNotification: email,
+      historiqueStatuts: [
+        {
+          statut: 'envoy├®e',
+          date: new Date(),
+          auteurId: req.user.id
+        }
+      ]
     });
 
-    res.status(201).json({
-      message: 'Candidature soumise avec succès',
-      candidature,
+    let emailEnvoye = false;
+
+    try {
+      await envoyerConfirmationCandidature(email, offre.titre);
+      emailEnvoye = true;
+    } catch {
+      console.error(
+        '├ëchec email de confirmation',
+        String(candidature._id)
+      );
+    }
+
+    return res.status(201).json({
+      message: 'Candidature soumise avec succ├¿s',
+      candidature: sansEmail(candidature),
+      notification: {
+        emailEnvoye,
+        message: emailEnvoye
+          ? 'Email de confirmation accept├® par le serveur de messagerie'
+          : 'Candidature enregistr├®e, mais lÔÇÖenvoi de lÔÇÖemail a ├®chou├®'
+      }
     });
   } catch (err) {
-    if (err.code === 11000) {
-      return res.status(409).json({
-        message: 'Vous avez déjà postulé à cette offre',
-      });
-    }
-    res.status(500).json({ message: err.message });
+    return repondreErreur(res, err);
   }
 };
 
-/**
- * GET /candidatures/candidat/:candidatId
- * Get all candidatures submitted by a candidate.
- * The authenticated user can only view their own candidatures.
- */
+// GET /candidatures/candidat/:candidatId
 const getCandidaturesByCandidat = async (req, res) => {
   try {
-    if (req.params.candidatId !== req.user.id && req.user.role !== 'recruteur') {
-      return res.status(403).json({ message: 'Accès refusé' });
+    if (req.params.candidatId !== req.user.id) {
+      throw erreur(
+        403,
+        'Vous ne pouvez consulter que vos propres candidatures'
+      );
     }
 
-    const candidatures = await Candidature.find({ candidatId: req.params.candidatId })
-      .populate('cvId', 'titre competences')
-      .sort({ createdAt: -1 });
+    const filtre = {
+      candidatId: req.user.id,
+      ...periode(req.query),
+      ...filtreStatut(req.query)
+    };
 
-    res.json({ total: candidatures.length, candidatures });
+    if (req.query.offreId !== undefined) {
+      filtre.offreId = identifiant(req.query.offreId);
+    }
+
+    return res.json(await lister(filtre, req.query));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return repondreErreur(res, err);
   }
 };
 
-/**
- * GET /candidatures/offre/:offreId
- * Get all candidatures for a given offer (for recruteurs).
- */
+// GET /candidatures/offre/:offreId
 const getCandidaturesByOffre = async (req, res) => {
   try {
-    const { statut, page = 1, limit = 20 } = req.query;
-    const filter = { offreId: req.params.offreId };
-    if (statut) filter.statut = statut;
+    const offreId = identifiant(req.params.offreId);
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const total = await Candidature.countDocuments(filter);
-    const candidatures = await Candidature.find(filter)
-      .populate('cvId', 'titre competences langues experiences')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(parseInt(limit));
+    await offreDuRecruteur(req, offreId);
 
-    res.json({
-      total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
-      candidatures,
-    });
+    const filtre = {
+      offreId,
+      ...periode(req.query),
+      ...filtreStatut(req.query)
+    };
+
+    if (req.query.candidatId !== undefined) {
+      filtre.candidatId = texte(
+        req.query.candidatId,
+        'candidatId'
+      );
+    }
+
+    return res.json(await lister(filtre, req.query));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return repondreErreur(res, err);
   }
 };
 
-/**
- * GET /candidatures/:id
- * Get a single candidature by ID.
- */
+// GET /candidatures/:id
 const getCandidatureById = async (req, res) => {
   try {
-    const candidature = await Candidature.findById(req.params.id).populate('cvId');
-    if (!candidature) return res.status(404).json({ message: 'Candidature non trouvée' });
+    const candidature = await Candidature.findById(
+      identifiant(req.params.id)
+    );
 
-    // Only the candidate or a recruteur can view
-    if (candidature.candidatId !== req.user.id && req.user.role !== 'recruteur') {
-      return res.status(403).json({ message: 'Accès refusé' });
+    if (!candidature) {
+      throw erreur(404, 'Candidature non trouv├®e');
     }
-
-    res.json(candidature);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-};
-
-/**
- * PUT /candidatures/:id/statut
- * Update the status of a candidature.
- * Only recruteurs can change statut (vue, acceptée, rejetée).
- * A candidate can retract (delete) but not change statut.
- */
-const updateStatut = async (req, res) => {
-  try {
-    const { statut } = req.body;
-    if (!statut) return res.status(400).json({ message: 'Le champ "statut" est requis' });
-
-    const allowedStatuts = ['vue', 'acceptée', 'rejetée'];
-    if (!allowedStatuts.includes(statut)) {
-      return res.status(400).json({
-        message: `Statut invalide. Valeurs acceptées : ${allowedStatuts.join(', ')}`,
-      });
-    }
-
-    const candidature = await Candidature.findById(req.params.id);
-    if (!candidature) return res.status(404).json({ message: 'Candidature non trouvée' });
-
-    candidature.statut = statut;
-    await candidature.save(); // triggers pre-save to update dateMiseAJour
-
-    res.json({ message: 'Statut mis à jour', candidature });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-};
-
-/**
- * DELETE /candidatures/:id
- * Withdraw a candidature. Only the candidate can withdraw,
- * and only if statut is still 'envoyée'.
- */
-const retirerCandidature = async (req, res) => {
-  try {
-    const candidature = await Candidature.findById(req.params.id);
-    if (!candidature) return res.status(404).json({ message: 'Candidature non trouvée' });
 
     if (candidature.candidatId !== req.user.id) {
-      return res.status(403).json({ message: 'Vous ne pouvez retirer que vos propres candidatures' });
+      await offreDuRecruteur(req, candidature.offreId);
     }
 
-    if (candidature.statut !== 'envoyée') {
-      return res.status(400).json({
-        message: `Impossible de retirer une candidature avec le statut "${candidature.statut}"`,
+    // LÔÇÖanalyse IA personnelle du CV nÔÇÖest pas transmise ici.
+    await candidature.populate(
+      'cvId',
+      'titre competences langues experiences formations lienLinkedin'
+    );
+
+    return res.json(sansEmail(candidature));
+  } catch (err) {
+    return repondreErreur(res, err);
+  }
+};
+
+// PUT /candidatures/:id/statut
+const updateStatut = async (req, res) => {
+  try {
+    const statut = req.body?.statut;
+
+    if (!['vue', 'accept├®e', 'rejet├®e'].includes(statut)) {
+      throw erreur(
+        400,
+        'Statut invalide : vue, accept├®e ou rejet├®e'
+      );
+    }
+
+    const candidature = await Candidature.findById(
+      identifiant(req.params.id)
+    ).select('+emailNotification');
+
+    if (!candidature) {
+      throw erreur(404, 'Candidature non trouv├®e');
+    }
+
+    const offre = await offreDuRecruteur(
+      req,
+      candidature.offreId
+    );
+
+    // Une r├®p├®tition ne cr├®e pas un nouvel historique ni un nouvel email.
+    if (candidature.statut === statut) {
+      return res.json({
+        message: 'Statut d├®j├á appliqu├®',
+        candidature: sansEmail(candidature)
       });
     }
 
-    await candidature.deleteOne();
-    res.json({ message: 'Candidature retirée avec succès' });
+    if (!TRANSITIONS[candidature.statut]?.includes(statut)) {
+      throw erreur(
+        409,
+        `Transition interdite : ${candidature.statut} vers ${statut}`
+      );
+    }
+
+    const date = new Date();
+
+    // Le filtre v├®rifie que le statut nÔÇÖa pas chang├® entre-temps.
+    const resultat = await Candidature.findOneAndUpdate(
+      {
+        _id: candidature._id,
+        statut: candidature.statut
+      },
+      {
+        $set: {
+          statut,
+          dateMiseAJour: date
+        },
+        $push: {
+          historiqueStatuts: {
+            statut,
+            date,
+            auteurId: req.user.id
+          }
+        }
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!resultat) {
+      throw erreur(
+        409,
+        'La candidature a chang├®. Rechargez-la avant de r├®essayer.'
+      );
+    }
+
+    // Envoyer seulement apr├¿s lÔÇÖenregistrement du changement.
+    const notification = await notifierStatut(
+      candidature.emailNotification,
+      offre.titre,
+      statut
+    );
+
+    return res.json({
+      message: 'Statut mis ├á jour',
+      candidature: sansEmail(resultat),
+      notification
+    });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return repondreErreur(res, err);
+  }
+};
+
+// DELETE /candidatures/:id
+const retirerCandidature = async (req, res) => {
+  try {
+    const candidature = await Candidature.findById(
+      identifiant(req.params.id)
+    );
+
+    if (!candidature) {
+      throw erreur(404, 'Candidature non trouv├®e');
+    }
+
+    if (candidature.candidatId !== req.user.id) {
+      throw erreur(
+        403,
+        'Vous ne pouvez retirer que vos propres candidatures'
+      );
+    }
+
+    if (candidature.statut !== 'envoy├®e') {
+      throw erreur(
+        400,
+        'Seule une candidature envoy├®e peut ├¬tre retir├®e'
+      );
+    }
+
+    const resultat = await Candidature.deleteOne({
+      _id: candidature._id,
+      candidatId: req.user.id,
+      statut: 'envoy├®e'
+    });
+
+    if (resultat.deletedCount !== 1) {
+      throw erreur(
+        409,
+        'La candidature a chang├®. Rechargez-la.'
+      );
+    }
+
+    return res.json({
+      message: 'Candidature retir├®e avec succ├¿s'
+    });
+  } catch (err) {
+    return repondreErreur(res, err);
+  }
+};
+
+// GET /candidatures/statistiques/candidat
+const statistiquesCandidat = async (req, res) => {
+  try {
+    const filtre = {
+      candidatId: req.user.id,
+      ...periode(req.query)
+    };
+
+    if (req.query.offreId !== undefined) {
+      filtre.offreId = identifiant(req.query.offreId);
+    }
+
+    return res.json(await statistiques(filtre));
+  } catch (err) {
+    return repondreErreur(res, err);
+  }
+};
+
+// GET /candidatures/offre/:offreId/statistiques
+const statistiquesOffre = async (req, res) => {
+  try {
+    const offreId = identifiant(req.params.offreId);
+
+    await offreDuRecruteur(req, offreId);
+
+    const resultat = await statistiques({
+      offreId,
+      ...periode(req.query)
+    });
+
+    return res.json({
+      offreId,
+      ...resultat
+    });
+  } catch (err) {
+    return repondreErreur(res, err);
+  }
+};
+
+// GET /candidatures/statistiques/recruteur
+const statistiquesRecruteur = async (req, res) => {
+  try {
+    const dates = periode(req.query);
+    const ids = await offresDuRecruteur(req);
+
+    return res.json(
+      await statistiques({
+        offreId: { $in: ids },
+        ...dates
+      })
+    );
+  } catch (err) {
+    return repondreErreur(res, err);
   }
 };
 
@@ -225,4 +403,7 @@ module.exports = {
   getCandidatureById,
   updateStatut,
   retirerCandidature,
+  statistiquesCandidat,
+  statistiquesOffre,
+  statistiquesRecruteur
 };

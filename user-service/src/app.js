@@ -2,9 +2,10 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 
-const userRoutes = require('./routes/userRoutes');
-const avisRoutes = require('./routes/avisRoutes');
-const internalRoutes = require('./routes/internalRoutes');
+const userRoutes       = require('./routes/userRoutes');
+const avisRoutes       = require('./routes/avisRoutes');
+const internalRoutes   = require('./routes/internalRoutes');
+const backofficeRoutes = require('./routes/backofficeRoutes');
 
 const app = express();
 
@@ -12,15 +13,17 @@ app.use(cors());
 app.use(morgan('dev'));
 app.use(express.json());
 
-// Health check
+// Health check — reflects real MongoDB connection state for Consul
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'user-service' });
+  const ok = require('mongoose').connection.readyState === 1;
+  res.status(ok ? 200 : 503).json({ status: ok ? 'UP' : 'DOWN', service: 'user-service' });
 });
 
 // Routes
 app.use('/', userRoutes);
 app.use('/', avisRoutes);
 app.use('/', internalRoutes);
+app.use('/', backofficeRoutes);
 
 // 404 handler
 app.use((req, res) => {
