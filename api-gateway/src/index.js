@@ -40,7 +40,7 @@ app.use((req, res) => {
 // Catches errors thrown by resolve() when no healthy instance exists.
 // Network-level proxy errors are handled inline in proxy.js (→ 502).
 app.use((err, req, res, next) => {
-  const isNoInstance = err.message && err.message.startsWith('No healthy instance');
+  const isNoInstance = err.message && err.message.startsWith('Aucune instance saine');
   const status = isNoInstance ? 503 : 502;
   console.error('[gateway]', err.message);
   if (!res.headersSent) {

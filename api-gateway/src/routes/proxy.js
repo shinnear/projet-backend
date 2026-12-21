@@ -5,72 +5,69 @@ const { resolve } = require('../config/consul');
 const router = express.Router();
 
 /**
- * Route table — maps public API path prefixes to Consul service names.
+ * Route table — maps public API path prefixes to Consul service names
+ * and their internal rewrite paths, exactly as described in the gateway lab.
  *
- * pathRewrite strips the /api prefix so the downstream service receives
- * the path it registers internally.
+ * pathRewrite strips the public prefix and replaces it with the internal path
+ * the microservice registers.
  *
  * Example:
- *   Client sends  GET /api/users/123
- *   Gateway strips /api → user-service receives  GET /users/123
+ *   Client:  GET /api/users/123
+ *   Gateway: pathRewrite '^/api/users' → '/users'
+ *   Service: receives  GET /users/123
  *
- *   Client sends  GET /api/trainings
- *   Gateway strips /api → formation-service receives  GET /trainings
- *   formation-service is mounted at /api/trainings, so it handles /trainings correctly.
- *
- * The `router` function is called once per request to resolve a healthy
- * instance from Consul, enabling zero-config load balancing.
+ * The router() function is called once per request to resolve a healthy
+ * instance from Consul (passing:true), enabling live load-balancing.
  */
 const routes = [
   // ── user-service ──────────────────────────────────────────────
-  { prefix: '/api/auth',          service: 'user-service'        },
-  { prefix: '/api/users',         service: 'user-service'        },
-  { prefix: '/api/avis',          service: 'user-service'        },
-  { prefix: '/api/backoffice',    service: 'user-service'        },
+  { prefix: '/api/auth',          service: 'user-service',         rewrite: '/auth'          },
+  { prefix: '/api/users',         service: 'user-service',         rewrite: '/users'         },
+  { prefix: '/api/avis',          service: 'user-service',         rewrite: '/avis'          },
+  { prefix: '/api/backoffice',    service: 'user-service',         rewrite: '/backoffice'    },
 
   // ── offre-service ─────────────────────────────────────────────
-  { prefix: '/api/offres',           service: 'offre-service'    },
-  { prefix: '/api/recommandations',  service: 'offre-service'    },
+  { prefix: '/api/offres',           service: 'offre-service',     rewrite: '/offres'           },
+  { prefix: '/api/recommandations',  service: 'offre-service',     rewrite: '/recommandations'  },
 
   // ── formation-service ─────────────────────────────────────────
-  // formation-service registers routes at /api/trainings and /api/quizzes
+  // formation-service mounts at /api/trainings and /api/quizzes
   // After stripping /api the service receives /trainings and /quizzes
-  { prefix: '/api/trainings',    service: 'formation-service'    },
-  { prefix: '/api/quizzes',      service: 'formation-service'    },
+  { prefix: '/api/trainings',    service: 'formation-service',     rewrite: '/api/trainings' },
+  { prefix: '/api/quizzes',      service: 'formation-service',     rewrite: '/api/quizzes'   },
 
   // ── microprojet-service ───────────────────────────────────────
-  { prefix: '/api/domaines',     service: 'microprojet-service'  },
-  { prefix: '/api/microprojets', service: 'microprojet-service'  },
-  { prefix: '/api/categories',   service: 'microprojet-service'  },
+  { prefix: '/api/domaines',     service: 'microprojet-service',   rewrite: '/domaines'      },
+  { prefix: '/api/microprojets', service: 'microprojet-service',   rewrite: '/microprojets'  },
+  { prefix: '/api/categories',   service: 'microprojet-service',   rewrite: '/categories'    },
 
   // ── candidature-service ───────────────────────────────────────
-  { prefix: '/api/cvs',          service: 'candidature-service'  },
-  { prefix: '/api/candidatures', service: 'candidature-service'  },
+  { prefix: '/api/cvs',          service: 'candidature-service',   rewrite: '/cvs'           },
+  { prefix: '/api/candidatures', service: 'candidature-service',   rewrite: '/candidatures'  },
 ];
 
-routes.forEach(({ prefix, service }) => {
+routes.forEach(({ prefix, service, rewrite }) => {
   router.use(
     prefix,
     createProxyMiddleware({
+      // Placeholder — overridden per-request by router() below
       target: 'http://placeholder',
       changeOrigin: true,
 
-      // Strip /api so the service receives the path it registers:
-      //   /api/users   → /users
-      //   /api/trainings → /trainings  (formation-service uses /api/trainings mount)
-      pathRewrite: (path) => path.replace(/^\/api/, ''),
+      // Rewrite the public path to the internal service path (lab step 5)
+      pathRewrite: { [`^${prefix}`]: rewrite },
 
-      // Per-request: resolve a healthy instance from Consul
+      // Per-request: resolve a healthy instance from Consul (lab step 4-5)
       router: () => resolve(service),
 
-      // Re-attach body when express.json() was used upstream
+      // Re-attach body when express.json() was used upstream (lab step 10)
       onProxyReq: fixRequestBody,
 
-      // Network-level proxy error → 502
+      // Network-level proxy error → 502 (lab step 5)
       onError: (err, req, res) => {
-        console.error(`[gateway] proxy error → ${service}:`, err.message);
+        console.error(`[gateway] ${service} :`, err.message);
         if (!res.headersSent) {
-          res.status(502).json({ error: `${service} indisponible`, detail: err.message });
+          res.status(502).json({ error: `${service} indisponible` });
         }
       },
     })

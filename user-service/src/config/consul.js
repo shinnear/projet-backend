@@ -1,4 +1,4 @@
-const Consul = require('consul');
+﻿const Consul = require('consul');
 const os = require('os');
 
 const consul = new Consul({
@@ -58,7 +58,7 @@ async function register(name, port) {
 async function discover(name) {
   const nodes = await consul.health.service({ service: name, passing: true });
   if (!nodes || !nodes.length) {
-    throw new Error(`No healthy instance of ${name} found in Consul`);
+    throw new Error(`Aucune instance saine de ${name}`);
   }
   const { Address, Port } = nodes[Math.floor(Math.random() * nodes.length)].Service;
   return `http://${Address}:${Port}`;
