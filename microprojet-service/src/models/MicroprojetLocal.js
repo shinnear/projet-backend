@@ -77,5 +77,5 @@ detailODD: {
 module.exports = mongoose.model(
   'MicroprojetLocal',
   microprojetSchema,
-  'microprojets'
+  'microprojets_local'
 );
