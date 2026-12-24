@@ -1,5 +1,5 @@
 networks:
-  microservices-network:
+  micro-net:
     driver: bridge
 
 volumes:
@@ -12,13 +12,13 @@ volumes:
 
 services:
 
-  # ─── Consul Service Discovery ─────────────────────────────────────
+  # ─── Consul — service registry + health checks (lab: hashicorp/consul:1.21) ──
   consul:
-    image: hashicorp/consul:1.18
+    image: hashicorp/consul:1.21
     container_name: consul
     ports:
-      - "8500:8500"   # HTTP API + Web UI  → http://localhost:8500
-      - "8600:8600/udp" # DNS interface
+      - "8500:8500"     # HTTP API + Web UI → http://localhost:8500
+      - "8600:8600/udp"  # DNS interface
     command: >
       consul agent -dev
         -client=0.0.0.0
@@ -27,7 +27,7 @@ services:
     volumes:
       - consul-data:/consul/data
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "consul", "members"]
@@ -35,53 +35,78 @@ services:
       timeout: 5s
       retries: 5
 
-  # ─── MongoDB Containers ───────────────────────────────────────────
+  # ─── MongoDB — one database per service (lab: mongo:8 + mongosh ping healthcheck) ──
   mongo-users:
-    image: mongo:6
+    image: mongo:8
     container_name: mongo-users
     volumes:
       - mongo-users-data:/data/db
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mongo-offres:
-    image: mongo:6
+    image: mongo:8
     container_name: mongo-offres
     volumes:
       - mongo-offres-data:/data/db
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mongo-formations:
-    image: mongo:6
+    image: mongo:8
     container_name: mongo-formations
     volumes:
       - mongo-formations-data:/data/db
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mongo-microprojets:
-    image: mongo:6
+    image: mongo:8
     container_name: mongo-microprojets
     volumes:
       - mongo-microprojets-data:/data/db
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mongo-candidatures:
-    image: mongo:6
+    image: mongo:8
     container_name: mongo-candidatures
     volumes:
       - mongo-candidatures-data:/data/db
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # ─── Application Services ─────────────────────────────────────────
+  # ─── Business microservices ──────────────────────────────────────────────
   user-service:
     build:
       context: ./user-service
@@ -105,9 +130,9 @@ services:
       consul:
         condition: service_healthy
       mongo-users:
-        condition: service_started
+        condition: service_healthy
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
 
   offre-service:
@@ -130,9 +155,9 @@ services:
       consul:
         condition: service_healthy
       mongo-offres:
-        condition: service_started
+        condition: service_healthy
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
 
   formation-service:
@@ -146,8 +171,6 @@ services:
       PORT: 3003
       MONGO_URI: mongodb://mongo-formations:27017/formations_db
       JWT_SECRET: ${JWT_SECRET:-supersecret_jwt_key_change_in_prod}
-      SERVICE_TOKEN: ${SERVICE_TOKEN:-internal_service_token_change_in_prod}
-      USER_SERVICE_URL: http://user-service:3001
       CONSUL_HOST: consul
       CONSUL_PORT: 8500
       SERVICE_ADDRESS: formation-service
@@ -155,9 +178,9 @@ services:
       consul:
         condition: service_healthy
       mongo-formations:
-        condition: service_started
+        condition: service_healthy
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
 
   microprojet-service:
@@ -180,9 +203,9 @@ services:
       consul:
         condition: service_healthy
       mongo-microprojets:
-        condition: service_started
+        condition: service_healthy
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
 
   candidature-service:
@@ -206,11 +229,12 @@ services:
       consul:
         condition: service_healthy
       mongo-candidatures:
-        condition: service_started
+        condition: service_healthy
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
 
+  # ─── API Gateway — single HTTP entry point, targets resolved via Consul ────
   api-gateway:
     build:
       context: ./api-gateway
@@ -238,9 +262,10 @@ services:
       candidature-service:
         condition: service_started
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped
 
+  # ─── Frontend — nginx serving the built SPA, proxying /api to the gateway ──
   frontend:
     build:
       context: ./frontend
@@ -251,5 +276,5 @@ services:
     depends_on:
       - api-gateway
     networks:
-      - microservices-network
+      - micro-net
     restart: unless-stopped

@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3003;
 async function startServer() {
   try {
     await connectDB();
-    app.listen(PORT, async () => {
+    app.listen(PORT, '0.0.0.0', async () => {
       console.log(`[formation-service] Running on port ${PORT}`);
       await register('formation-service', PORT);
     });

@@ -12,7 +12,7 @@ mongoose
   .then(async () => {
     console.log('[microprojet-service] Connected to MongoDB:', MONGO_URI);
     await seedDomaines();
-    app.listen(PORT, async () => {
+    app.listen(PORT, '0.0.0.0', async () => {
       console.log(`[microprojet-service] Running on port ${PORT}`);
       await register('microprojet-service', PORT);
     });

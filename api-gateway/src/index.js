@@ -49,7 +49,7 @@ app.use((err, req, res, next) => {
 });
 
 // ── Start ────────────────────────────────────────────────────────────
-app.listen(PORT, async () => {
+app.listen(PORT, '0.0.0.0', async () => {
   console.log(`[api-gateway] Running on port ${PORT}`);
   console.log(`[api-gateway] Consul host: ${process.env.CONSUL_HOST || 'consul'}:${process.env.CONSUL_PORT || 8500}`);
   await register('api-gateway', PORT);

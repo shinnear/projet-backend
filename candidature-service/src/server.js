@@ -10,7 +10,7 @@ mongoose
   .connect(MONGO_URI)
   .then(() => {
     console.log('[candidature-service] Connected to MongoDB:', MONGO_URI);
-    app.listen(PORT, async () => {
+    app.listen(PORT, '0.0.0.0', async () => {
       console.log(`[candidature-service] Running on port ${PORT}`);
       await register('candidature-service', PORT);
     });

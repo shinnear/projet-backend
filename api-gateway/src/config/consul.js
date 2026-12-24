@@ -3,7 +3,7 @@ const os = require('os');
 
 const consul = new Consul({
   host: process.env.CONSUL_HOST || 'consul',
-  port: process.env.CONSUL_PORT || 8500,
+  port: Number(process.env.CONSUL_PORT || 8500),
   promisify: true,
 });
 

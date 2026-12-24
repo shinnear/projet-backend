@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log
+.env
+.env.example
+.git
+.gitignore
+Dockerfile*
+docker-compose*
+coverage
+.DS_Store
+docs
+test
+uploads
+seed
