@@ -9,8 +9,37 @@ volumes:
   mongo-microprojets-data:
   mongo-candidatures-data:
   consul-data:
+  keycloak-data:
 
 services:
+
+  # ─── Keycloak — Identity & Access Management ─────────────────────────────
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: dev-mem
+      KC_HTTP_PORT: 8080
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/greenjob-realm.json:/opt/keycloak/data/import/greenjob-realm.json:ro
+      - keycloak-data:/opt/keycloak/data
+    networks:
+      - micro-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/ready || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
 
   # ─── Consul — service registry + health checks (lab: hashicorp/consul:1.21) ──
   consul:
@@ -126,10 +155,18 @@ services:
       CONSUL_HOST: consul
       CONSUL_PORT: 8500
       SERVICE_ADDRESS: user-service
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: greenjob
+      KEYCLOAK_CLIENT_ID: greenjob-api
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-greenjob-api-secret}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     depends_on:
       consul:
         condition: service_healthy
       mongo-users:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     networks:
       - micro-net
@@ -248,6 +285,8 @@ services:
       CONSUL_HOST: consul
       CONSUL_PORT: 8500
       SERVICE_ADDRESS: api-gateway
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: greenjob
     depends_on:
       consul:
         condition: service_healthy

@@ -2,6 +2,11 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../models/User');
 const { sendResetPasswordEmail, sendWelcomeEmail } = require('../services/emailService');
+const {
+  createKeycloakUser,
+  loginKeycloakUser,
+  deleteKeycloakUser,
+} = require('../services/keycloakService');
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
@@ -38,15 +43,48 @@ const register = async (req, res) => {
       return res.status(409).json({ message: 'Cet email est déjà utilisé' });
     }
 
+    // Create user in MongoDB
     const user = await User.create({ nom, prenom, email, password, role, competences });
     const token = signToken(user);
 
-    // Send welcome email (non-blocking — don't fail registration if email fails)
+    // ── Keycloak (non-blocking) ───────────────────────────────────────
+    // Create the matching user in Keycloak. If Keycloak is unavailable or
+    // the realm is not yet ready the internal JWT is still returned and the
+    // user can log in normally. A background retry/sync can be added later.
+    let keycloak = null;
+    try {
+      const kcId = await createKeycloakUser({
+        mongoId:   user._id.toString(),
+        email,
+        firstName: prenom,
+        lastName:  nom,
+        password,   // plain-text — Keycloak hashes it independently
+        role:      role || 'candidat',
+      });
+
+      // Get Keycloak tokens right away so the client can use SSO immediately
+      const kcTokens = await loginKeycloakUser(email, password);
+      keycloak = { id: kcId, ...kcTokens };
+    } catch (kcErr) {
+      // Keycloak failure must not break registration
+      console.error('[keycloak] register sync failed:', kcErr.response?.data?.errorMessage || kcErr.message);
+
+      // Roll back the Keycloak user if it was partially created
+      deleteKeycloakUser(email).catch(() => {});
+    }
+    // ─────────────────────────────────────────────────────────────────
+
+    // Send welcome email (non-blocking)
     sendWelcomeEmail(email, prenom, role).catch((err) =>
       console.error('[email] Welcome email failed:', err.message)
     );
 
-    res.status(201).json({ message: 'Inscription réussie', token, user: userPublicFields(user) });
+    res.status(201).json({
+      message: 'Inscription réussie',
+      token,
+      user:     userPublicFields(user),
+      keycloak, // null if Keycloak was unreachable
+    });
   } catch (err) {
     if (err.code === 11000) {
       return res.status(409).json({ message: 'Cet email est déjà utilisé' });
@@ -75,7 +113,26 @@ const login = async (req, res) => {
     }
 
     const token = signToken(user);
-    res.json({ message: 'Connexion réussie', token, user: userPublicFields(user) });
+
+    // ── Keycloak (non-blocking) ───────────────────────────────────────
+    // Exchange credentials with Keycloak to also return Keycloak tokens.
+    // The client may then use the Keycloak access_token for SSO with other
+    // OIDC-aware services. The internal JWT remains the primary auth token
+    // for this project's own microservices.
+    let keycloak = null;
+    try {
+      keycloak = await loginKeycloakUser(email, password);
+    } catch (kcErr) {
+      console.error('[keycloak] login token exchange failed:', kcErr.response?.data?.error_description || kcErr.message);
+    }
+    // ─────────────────────────────────────────────────────────────────
+
+    res.json({
+      message:  'Connexion réussie',
+      token,
+      user:     userPublicFields(user),
+      keycloak, // { access_token, refresh_token, expires_in } or null
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

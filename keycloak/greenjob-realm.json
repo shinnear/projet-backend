@@ -1,0 +1,83 @@
+{
+  "realm": "greenjob",
+  "enabled": true,
+  "displayName": "GreenJob",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "accessTokenLifespan": 604800,
+  "ssoSessionMaxLifespan": 604800,
+
+  "roles": {
+    "realm": [
+      { "name": "candidat",   "description": "Job seeker" },
+      { "name": "recruteur",  "description": "Recruiter" },
+      { "name": "formateur",  "description": "Trainer" },
+      { "name": "superadmin", "description": "Platform administrator" }
+    ]
+  },
+
+  "clients": [
+    {
+      "clientId": "greenjob-api",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "greenjob-api-secret",
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:3000/*", "http://localhost:80/*"],
+      "webOrigins": ["*"],
+      "protocol": "openid-connect",
+      "attributes": {
+        "access.token.lifespan": "604800"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm-roles-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "roles",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "realm_roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "greenjob-role",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "greenjob_role",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "greenjob_role",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "greenjob-user-id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "greenjob_id",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "greenjob_id",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ]
+}
