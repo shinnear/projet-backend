@@ -44,6 +44,13 @@ const routes = [
   // ── candidature-service ───────────────────────────────────────
   { prefix: '/api/cvs',          service: 'candidature-service',   rewrite: '/cvs'           },
   { prefix: '/api/candidatures', service: 'candidature-service',   rewrite: '/candidatures'  },
+
+  // ── internship-service ────────────────────────────────────────
+  { prefix: '/api/internships',  service: 'internship-service',    rewrite: '/api/internships'  },
+  { prefix: '/api/applications', service: 'internship-service',    rewrite: '/api/applications' },
+  { prefix: '/api/agreements',   service: 'internship-service',    rewrite: '/api/agreements'   },
+  { prefix: '/api/matching',     service: 'internship-service',    rewrite: '/api/matching'     },
+  { prefix: '/api/uploads',      service: 'internship-service',    rewrite: '/api/uploads'      },
 ];
 
 routes.forEach(({ prefix, service, rewrite }) => {

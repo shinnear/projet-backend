@@ -8,6 +8,7 @@ volumes:
   mongo-formations-data:
   mongo-microprojets-data:
   mongo-candidatures-data:
+  mongo-internships-data:
   consul-data:
   keycloak-data:
 
@@ -126,6 +127,20 @@ services:
     container_name: mongo-candidatures
     volumes:
       - mongo-candidatures-data:/data/db
+    networks:
+      - micro-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo-internships:
+    image: mongo:8
+    container_name: mongo-internships
+    volumes:
+      - mongo-internships-data:/data/db
     networks:
       - micro-net
     restart: unless-stopped
@@ -266,6 +281,30 @@ services:
       consul:
         condition: service_healthy
       mongo-candidatures:
+        condition: service_healthy
+    networks:
+      - micro-net
+    restart: unless-stopped
+
+  internship-service:
+    build:
+      context: ./internship-service
+      dockerfile: Dockerfile
+    container_name: internship-service
+    ports:
+      - "3007:3007"
+    environment:
+      PORT: 3007
+      MONGO_URI: mongodb://mongo-internships:27017/internships_db
+      JWT_SECRET: ${JWT_SECRET:-supersecret_jwt_key_change_in_prod}
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-internal_service_token_change_in_prod}
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_ADDRESS: internship-service
+    depends_on:
+      consul:
+        condition: service_healthy
+      mongo-internships:
         condition: service_healthy
     networks:
       - micro-net

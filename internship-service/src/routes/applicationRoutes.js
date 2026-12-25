@@ -1,0 +1,13 @@
+const express=require('express');
+const {body}=require('express-validator');
+const router=express.Router();
+const {authMiddleware,requireRole}=require('../middlewares/authMiddleware');
+const noSqlInjection=require('../middlewares/noSqlInjection');
+const validate=require('../middlewares/validate');
+const c=require('../controllers/applicationController');
+router.get('/',authMiddleware,requireRole('ADMIN'),noSqlInjection,c.listAllApplications);
+router.get('/me',authMiddleware,noSqlInjection,c.listMyApplications);
+router.patch('/:id/status',authMiddleware,requireRole('EMPLOYER','ADMIN'),noSqlInjection,[body('status').isIn(['SUBMITTED','SHORTLISTED','ACCEPTED','REJECTED','WITHDRAWN'])],validate,c.updateApplicationStatus);
+router.patch('/:id/meet',authMiddleware,requireRole('EMPLOYER','ADMIN'),noSqlInjection,[body('meetLink').optional({values:'falsy'}).isString().trim(), body('meetDate').optional({values:'falsy'}).custom(v=>!isNaN(new Date(v).getTime())).withMessage('Date Meet invalide')],validate,c.updateMeetLink);
+router.patch('/:id/withdraw',authMiddleware,noSqlInjection,c.withdrawApplication);
+module.exports=router;
